@@ -94,11 +94,14 @@ class LocalFileStatsService
             $fileNameWithUploadedPath = $this->pathService->sanitizeUploadPath($file->getClientOriginalPath());
             $parts = explode('/', $fileNameWithUploadedPath);
             $folderPath = '';
+            // Build these paths the same way the iterator below builds its own
+            // (from $privatePath, no realpath()), so both sides always compare
+            // equal, even when the storage path contains a symlink.
             for ($i = 0; $i < count($parts) - 1; $i++) {
                 $folderPath .= $parts[$i] . '/';
-                $destinationFullPaths[] = realpath($privatePath . $folderPath);
+                $destinationFullPaths[] = $privatePath . rtrim($folderPath, '/');
             }
-            $destinationFullPaths[] = realpath($privatePath . $fileNameWithUploadedPath);
+            $destinationFullPaths[] = $privatePath . $fileNameWithUploadedPath;
         }
 
         $items = collect($this->createFileIterator($privatePath));
