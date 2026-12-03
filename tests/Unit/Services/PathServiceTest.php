@@ -26,7 +26,7 @@ class PathServiceTest extends TestCase
         self::assertEquals($result, '');
 
         $result = $this->pathService->cleanDrivePublicPath('/drivemy/drive');
-        self::assertEquals($result, '/drivemy/drive');
+        self::assertEquals($result, 'drivemy/drive');
     }
 
 

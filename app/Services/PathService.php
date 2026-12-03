@@ -88,7 +88,8 @@ class PathService
             $path = substr($path, 7);
         }
 
-        return rtrim($path, '/');
+        // "/docs", "docs/" and "a//b" name the same folders as "docs" and "a/b".
+        return implode('/', array_filter(explode('/', $path), fn (string $part) => $part !== ''));
     }
 
     /**

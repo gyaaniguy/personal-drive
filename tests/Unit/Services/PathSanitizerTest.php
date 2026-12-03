@@ -128,6 +128,7 @@ class PathSanitizerTest extends TestCase
         $this->assertSame('', $this->pathService->cleanDrivePublicPath('/drive'));
         $this->assertSame('folder/subfolder', $this->pathService->cleanDrivePublicPath('/drive/folder/subfolder/'));
         $this->assertSame('', $this->pathService->cleanDrivePublicPath('/drive/'));
-        $this->assertSame('/drivemy/drive', $this->pathService->cleanDrivePublicPath('/drivemy/drive'));
+        $this->assertSame('drivemy/drive', $this->pathService->cleanDrivePublicPath('/drivemy/drive'));
+        $this->assertSame('a/b', $this->pathService->cleanDrivePublicPath('//a///b//'));
     }
 }
