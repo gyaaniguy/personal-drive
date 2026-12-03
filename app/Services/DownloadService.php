@@ -13,13 +13,13 @@ class DownloadService
     /**
      * @throws FetchFileException
      */
-    public function generateDownloadPath(Collection $localFiles): string
+    public function generateDownloadPath(Collection $localFiles, bool $hideParentFolders = false): string
     {
         if ($this->isSingleFile($localFiles)) {
             return $localFiles[0]->getPrivatePathNameForFile();
         }
 
-        return $this->createZipFile($localFiles);
+        return $this->createZipFile($localFiles, $hideParentFolders);
     }
 
     public function isSingleFile(Collection $localFiles): bool
@@ -27,7 +27,13 @@ class DownloadService
         return count($localFiles) === 1 && ! $localFiles[0]->is_dir;
     }
 
-    public function createZipFile(Collection $localFiles): string
+    /**
+     * @param bool $hideParentFolders When true (guest downloads), file entries are
+     *                                stored relative to the folder that contains all
+     *                                selected files, so the zip does not reveal the
+     *                                names of the folders above it.
+     */
+    public function createZipFile(Collection $localFiles, bool $hideParentFolders = false): string
     {
         $outputZipPath = '/tmp' . DS .
             'personal_drive_' . uniqid('', true) . '_' . now()->format('Y_m_d') . '.zip';
@@ -37,6 +43,8 @@ class DownloadService
         if ($zip->open($outputZipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw FetchFileException::couldNotZip();
         }
+
+        $commonFolder = $hideParentFolders ? $this->commonParentFolder($localFiles) : '';
 
         foreach ($localFiles as $localFile) {
             $pathName = $localFile->getPrivatePathNameForFile();
@@ -66,6 +74,9 @@ class DownloadService
                 }
             } else {
                 $archivePath = str_replace(DS, '/', $localFile->getPublicPathPlusName());
+                if ($commonFolder !== '') {
+                    $archivePath = substr($archivePath, strlen($commonFolder) + 1);
+                }
                 $zip->addFile($pathName, $archivePath);
             }
         }
@@ -73,6 +84,43 @@ class DownloadService
         $zip->close();
 
         return $outputZipPath;
+    }
+
+    /**
+     * Deepest folder that contains every selected file,
+     * e.g. "a/b" for the files "a/b/x.txt" and "a/b/c/y.txt".
+     * Selected directories are skipped: their entries are already stored
+     * relative to their own parent folder.
+     */
+    private function commonParentFolder(Collection $localFiles): string
+    {
+        $common = null;
+
+        foreach ($localFiles as $localFile) {
+            if ($localFile->is_dir) {
+                continue;
+            }
+
+            $publicPath = str_replace(DS, '/', (string) $localFile->public_path);
+            $segments = $publicPath === '' ? [] : explode('/', $publicPath);
+
+            if ($common === null) {
+                $common = $segments;
+                continue;
+            }
+
+            $length = 0;
+            while (
+                $length < count($common)
+                && $length < count($segments)
+                && $common[$length] === $segments[$length]
+            ) {
+                $length++;
+            }
+            $common = array_slice($common, 0, $length);
+        }
+
+        return implode('/', $common ?? []);
     }
 
     private function missingFileException(ZipArchive $zip, string $outputZipPath): FetchFileException

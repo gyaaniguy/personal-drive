@@ -60,19 +60,20 @@ class DownloadController extends Controller
             return ResponseHelper::json($message, false, 404);
         }
 
-        if (!Auth::check() && !$this->guestVerified($fileKeyArray, $this->shareAuthorizationService)) {
+        $isGuest = !Auth::check();
+        if ($isGuest && !$this->guestVerified($fileKeyArray, $this->shareAuthorizationService)) {
             return ResponseHelper::json('Error: authorization issue', false);
         }
 
-        return $this->downloadValidFiles($localFiles);
+        return $this->downloadValidFiles($localFiles, $isGuest);
     }
 
-    public function downloadValidFiles(Collection $localFiles): BinaryFileResponse|JsonResponse
+    public function downloadValidFiles(Collection $localFiles, bool $hideParentFolders = false): BinaryFileResponse|JsonResponse
     {
         try {
             ignore_user_abort(true);
 
-            $downloadFilePath = $this->downloadService->generateDownloadPath($localFiles);
+            $downloadFilePath = $this->downloadService->generateDownloadPath($localFiles, $hideParentFolders);
             if (!file_exists($downloadFilePath)) {
                 return ResponseHelper::json('Perhaps trying to download empty dir ? ', false);
             }
