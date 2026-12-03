@@ -100,7 +100,7 @@ class Share extends Model
     {
         $firstFile = $this->localFiles()->orderBy('local_files.public_path')->first();
 
-        return (string) ($firstFile?->public_path ?? '');
+        return (string) ($firstFile->public_path ?? '');
     }
 
     public static function getFilenamesByPath(int $shareID, string $path): Collection
