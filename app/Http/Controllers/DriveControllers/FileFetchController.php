@@ -12,7 +12,7 @@ use App\Services\ThumbnailService;
 use App\Traits\FlashMessages;
 use App\Traits\GuestResourceAuthorize;
 use Illuminate\Support\Facades\Auth;
-use Iman\Streamer\VideoStreamer;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class FileFetchController extends Controller
 {
@@ -81,16 +81,10 @@ class FileFetchController extends Controller
             $headers['Content-Security-Policy'] = 'sandbox';
         }
 
-        foreach ($headers as $name => $value) {
-            header($name . ': ' . $value);
-        }
-
-        $this->streamFile($filePrivatePathName);
-
-        // Unreachable in production: VideoStreamer::streamFile() exits after
-        // streaming. Only reached when streamFile() is stubbed in tests, where
-        // it exposes the headers that were applied before streaming.
-        return response()->make('', 200, $headers);
+        // The fallback is only reached when streamFile() is stubbed in tests,
+        // where it exposes the headers that would be applied to the stream.
+        return $this->streamFile($filePrivatePathName, $headers)
+            ?? response()->make('', 200, $headers);
     }
 
     /**
@@ -120,7 +114,7 @@ class FileFetchController extends Controller
     /**
      * @throws FetchFileException
      */
-    public function getThumb(FetchFileRequest $request): void
+    public function getThumb(FetchFileRequest $request): ?BinaryFileResponse
     {
         $fileId = $request->validated('id');
 
@@ -133,8 +127,7 @@ class FileFetchController extends Controller
         }
         $filePrivatePathName = $this->thumbnailService->getFullFileThumbnailPath($file);
         if (file_exists($filePrivatePathName)) {
-            $this->streamFile($filePrivatePathName);
-            return;
+            return $this->streamFile($filePrivatePathName);
         }
         // Self-heal installs upgraded from the old path-keyed thumbnail scheme:
         // the thumbnail is missing at its id-keyed path, so clear the flag and let
@@ -144,8 +137,19 @@ class FileFetchController extends Controller
         throw FetchFileException::notFoundThumb();
     }
 
-    public function streamFile(string $filePrivatePathName): void
+    /**
+     * Serve the file with Range support (video/audio seeking). Content is
+     * private to the admin or share guest, so shared caches must not store it
+     * and browsers must revalidate (Last-Modified) on every use.
+     *
+     * @param array<string, string> $headers
+     */
+    public function streamFile(string $filePrivatePathName, array $headers = []): ?BinaryFileResponse
     {
-        VideoStreamer::streamFile($filePrivatePathName);
+        $response = new BinaryFileResponse($filePrivatePathName, 200, $headers);
+        $response->headers->set('Cache-Control', 'private, no-cache');
+        $response->isNotModified(request());
+
+        return $response;
     }
 }
