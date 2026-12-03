@@ -151,10 +151,19 @@ services:
       - personal-drive-data:/var/www/html/personal-drive/database/db
     environment:
       APP_URL: https://sub.yoursite.com
+      TRUSTED_PROXIES: 172.30.0.1
 volumes:
   personal-drive-data:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
 ```
 Run `docker compose up`
+
+`TRUSTED_PROXIES` lets the app see each visitor's real IP through the web server below (it connects from the network gateway `172.30.0.1`). Without it, rate limits treat all visitors as one. If the subnet is already in use, change the subnet, gateway and `TRUSTED_PROXIES` together.
 
 Next, we need a web server to point to this container.
 Config depends on the web server. 
