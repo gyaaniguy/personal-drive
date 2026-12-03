@@ -19,7 +19,9 @@ class ShareFilesGuestRequest extends FormRequest
     {
         $this->merge(
             [
-            'slug' => $this->input('slug', '') ?: $this->route('slug', ''),
+            // The route slug is the one HandleGuestShareMiddleware authorized, so it
+            // must win. A request field named "slug" may only fill in a missing one.
+            'slug' => $this->route('slug') ?: $this->input('slug', ''),
             'path' => $this->input('path', '') ?: $this->route('path', ''),
             ]
         );
