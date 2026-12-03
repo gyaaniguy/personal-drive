@@ -24,3 +24,13 @@ export function shouldBlockVisit({ uploadActive, method, confirmLeave }) {
 export function uploadFinishMessage(visit) {
     return visit?.interrupted ? UPLOAD_INTERRUPTED_MESSAGE : "";
 }
+
+// Inertia v1 runs the upload's onFinish on every outcome (success, validation
+// error, a 413/500/non-Inertia response that only shows the error modal, and
+// cancel), while onSuccess/onError/onCancel each fire for a subset only, so the
+// upload lock must be released from onFinish or a failed upload jams the queue
+// for every tab. The one outcome that keeps the lock is a successful upload
+// that opened the replace/abort modal: the user resolves it, then releases.
+export function shouldReleaseUploadLock({ replacePending } = {}) {
+    return !replacePending;
+}

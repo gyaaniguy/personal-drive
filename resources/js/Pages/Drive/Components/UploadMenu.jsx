@@ -11,7 +11,10 @@ import PasswordProtectedUploadModal from "@/Pages/Drive/Components/PasswordProte
 import UploadQueueDialog from "@/Pages/Drive/Components/UploadQueueDialog.jsx";
 import useUploadQueue from "@/Pages/Drive/Hooks/useUploadQueue.jsx";
 import DropdownMenu from "@/Pages/Drive/Components/Generic/DropdownMenu.jsx";
-import { uploadFinishMessage } from "@/lib/uploadStatus.js";
+import {
+    shouldReleaseUploadLock,
+    uploadFinishMessage,
+} from "@/lib/uploadStatus.js";
 
 const menuItemClass =
     "block w-full rounded px-1 py-2 text-left text-sm hover:bg-gray-600 active:bg-gray-800";
@@ -36,6 +39,7 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isPwUploadModalOpen, setIsPwUploadModalOpen] = useState(false);
     const isFile = useRef(false);
+    const replacePromptRef = useRef(false);
 
     function uploadFiles(selectedFileForUpload, onProgress, onCancelToken) {
         setStatusMessage("Uploading...");
@@ -62,6 +66,7 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
                 setUploadedFiles(selectedFileForUpload);
 
                 if (page.props.flash?.more_info?.replaceAbort) {
+                    replacePromptRef.current = true;
                     setIsReplaceAbortModalOpen(true);
                     return;
                 }
@@ -80,6 +85,14 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
             onFinish: (visit) => {
                 setStatusMessage(uploadFinishMessage(visit));
                 resetFileFolderInput();
+                if (
+                    shouldReleaseUploadLock({
+                        replacePending: replacePromptRef.current,
+                    })
+                ) {
+                    uploadQueue.finish();
+                }
+                replacePromptRef.current = false;
             },
         });
     }

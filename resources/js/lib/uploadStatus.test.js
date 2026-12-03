@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     shouldBlockVisit,
+    shouldReleaseUploadLock,
     uploadFinishMessage,
     UPLOAD_INTERRUPTED_MESSAGE,
 } from "./uploadStatus.js";
@@ -80,4 +81,24 @@ test("user-cancelled upload shows no message", () => {
 
 test("missing visit shows no message", () => {
     assert.equal(uploadFinishMessage(undefined), "");
+});
+
+// --- shouldReleaseUploadLock: the queue must never jam. Inertia v1 runs
+// onFinish for every upload outcome — success, validation error, a 413/500/
+// non-Inertia response that only pops the error modal, and cancel — so the
+// upload lock is released there on all of them. The lone exception is a
+// successful upload that opened the replace/abort modal: it keeps the lock
+// until the user resolves that modal.
+
+test("a 413/500/non-Inertia upload outcome releases the lock", () => {
+    assert.equal(shouldReleaseUploadLock({ replacePending: false }), true);
+});
+
+test("a plain finish with no replace prompt releases the lock", () => {
+    assert.equal(shouldReleaseUploadLock({}), true);
+    assert.equal(shouldReleaseUploadLock(), true);
+});
+
+test("a successful upload awaiting the replace/abort modal keeps the lock", () => {
+    assert.equal(shouldReleaseUploadLock({ replacePending: true }), false);
 });
