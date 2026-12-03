@@ -11,7 +11,7 @@ use App\Services\ShareAuthorizationService;
 use App\Services\ThumbnailService;
 use App\Traits\FlashMessages;
 use App\Traits\GuestResourceAuthorize;
-use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Auth;
 use Iman\Streamer\VideoStreamer;
 
 class FileFetchController extends Controller
@@ -42,7 +42,7 @@ class FileFetchController extends Controller
     {
         $fileId = $request->validated('id');
 
-        if (Session::get('share_id') && ! $this->guestVerified([$fileId], $this->shareAuthorizationService)) {
+        if (! Auth::check() && ! $this->guestVerified([$fileId], $this->shareAuthorizationService)) {
             throw FetchFileException::notFoundStream();
         }
         $file = $this->handleHashRequest($request);
@@ -124,7 +124,7 @@ class FileFetchController extends Controller
     {
         $fileId = $request->validated('id');
 
-        if (Session::get('share_id') && ! $this->guestVerified([$fileId], $this->shareAuthorizationService)) {
+        if (! Auth::check() && ! $this->guestVerified([$fileId], $this->shareAuthorizationService)) {
             throw FetchFileException::notFoundStream();
         }
         $file = $this->handleHashRequest($request);

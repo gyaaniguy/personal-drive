@@ -13,9 +13,9 @@ use App\Traits\GuestResourceAuthorize;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DownloadController extends Controller
@@ -60,7 +60,7 @@ class DownloadController extends Controller
             return ResponseHelper::json($message, false, 404);
         }
 
-        if (Session::get('share_id') && !$this->guestVerified($fileKeyArray, $this->shareAuthorizationService)) {
+        if (!Auth::check() && !$this->guestVerified($fileKeyArray, $this->shareAuthorizationService)) {
             return ResponseHelper::json('Error: authorization issue', false);
         }
 
