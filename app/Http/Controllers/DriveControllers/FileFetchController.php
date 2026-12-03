@@ -134,7 +134,14 @@ class FileFetchController extends Controller
         $filePrivatePathName = $this->thumbnailService->getFullFileThumbnailPath($file);
         if (file_exists($filePrivatePathName)) {
             $this->streamFile($filePrivatePathName);
+            return;
         }
+        // Self-heal installs upgraded from the old path-keyed thumbnail scheme:
+        // the thumbnail is missing at its id-keyed path, so clear the flag and let
+        // the client regenerate it instead of serving a permanently empty response.
+        $file->has_thumbnail = false;
+        $file->save();
+        throw FetchFileException::notFoundThumb();
     }
 
     public function streamFile(string $filePrivatePathName): void

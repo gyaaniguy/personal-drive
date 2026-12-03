@@ -3,12 +3,18 @@
 namespace App\Services;
 
 use App\Models\LocalFile;
+use App\Services\ThumbnailService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\File;
 
 class FileDeleteService
 {
     private array $deletedIds = [];
+
+    public function __construct(
+        protected ThumbnailService $thumbnailService,
+    ) {
+    }
 
     private function checkAccess(string $path): string
     {
@@ -63,6 +69,7 @@ class FileDeleteService
                         @unlink($path) &&
                         !file_exists($path)
                     ) {
+                        $this->thumbnailService->deleteThumbnail($file);
                         $this->deletedIds[] = $file->id;
                         continue 2;
                     }
@@ -92,11 +99,20 @@ class FileDeleteService
             && $this->isPathWithinStorage($privateFilePathName, $rootStoragePath)
         ) {
             if (File::deleteDirectory($privateFilePathName)) {
+                $this->removeDescendantThumbnails($file);
                 $file->deleteUsingPublicPath();
                 return true;
             }
         }
         return false;
+    }
+
+    protected function removeDescendantThumbnails(LocalFile $file): void
+    {
+        LocalFile::getByPublicPathLikeSearch($file->getPublicPathPlusName())
+            ->whereIn('file_type', ['image', 'video'])
+            ->get()
+            ->each(fn (LocalFile $child) => $this->thumbnailService->deleteThumbnail($child));
     }
 
     public function isDeletableDirectory(LocalFile $file, string $privateFilePathName): bool

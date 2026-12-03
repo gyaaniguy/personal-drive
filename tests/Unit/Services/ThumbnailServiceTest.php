@@ -110,6 +110,7 @@ class ThumbnailServiceTest extends TestCase
     public function test_get_full_file_thumbnail_path_for_image_type()
     {
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-id-image',
             'file_type' => 'image',
             'filename' => 'test.jpg',
             'public_path' => 'folder/subfolder',
@@ -118,16 +119,15 @@ class ThumbnailServiceTest extends TestCase
         $pathService = Mockery::mock(PathService::class);
         $fileOperations = Mockery::mock(FileOperationsService::class);
 
-        $expectedThumbnailDir = THUMBS_SUBDIR . DS . 'folder' . DS . 'subfolder' . DS;
         $expectedStoragePath = '/storage/path';
 
         $pathService->shouldReceive('getThumbnailAbsPath')->once()->andReturn($expectedStoragePath);
-        $fileOperations->shouldReceive('directoryExists')->with($expectedThumbnailDir)->once()->andReturn(true);
+        $fileOperations->shouldReceive('directoryExists')->with(THUMBS_SUBDIR)->once()->andReturn(true);
 
         $service = new ThumbnailService($pathService, $fileOperations);
         $result = $service->getFullFileThumbnailPath($file);
 
-        $expectedPath = $expectedStoragePath . DS . 'folder' . DS . 'subfolder' . DS . 'test.jpg';
+        $expectedPath = $expectedStoragePath . DS . 'thumb-id-image.jpg';
         $this->assertEquals($expectedPath, $result);
     }
 
@@ -135,6 +135,7 @@ class ThumbnailServiceTest extends TestCase
     public function test_get_full_file_thumbnail_path_for_video_type()
     {
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-id-video',
             'file_type' => 'video',
             'filename' => 'test.mp4',
             'public_path' => 'videos',
@@ -143,17 +144,16 @@ class ThumbnailServiceTest extends TestCase
         $pathService = Mockery::mock(PathService::class);
         $fileOperations = Mockery::mock(FileOperationsService::class);
 
-        $expectedThumbnailDir = THUMBS_SUBDIR . DS . 'videos' . DS;
         $expectedStoragePath = '/storage/path';
 
         $pathService->shouldReceive('getThumbnailAbsPath')->once()->andReturn($expectedStoragePath);
-        $fileOperations->shouldReceive('directoryExists')->with($expectedThumbnailDir)->once()->andReturn(false);
-        $fileOperations->shouldReceive('makeFolder')->with($expectedThumbnailDir)->once()->andReturn(true);
+        $fileOperations->shouldReceive('directoryExists')->with(THUMBS_SUBDIR)->once()->andReturn(false);
+        $fileOperations->shouldReceive('makeFolder')->with(THUMBS_SUBDIR)->once()->andReturn(true);
 
         $service = new ThumbnailService($pathService, $fileOperations);
         $result = $service->getFullFileThumbnailPath($file);
 
-        $expectedPath = $expectedStoragePath . DS . 'videos' . DS . 'test.mp4.jpeg';
+        $expectedPath = $expectedStoragePath . DS . 'thumb-id-video.jpeg';
         $this->assertEquals($expectedPath, $result);
     }
 
@@ -161,6 +161,7 @@ class ThumbnailServiceTest extends TestCase
     public function test_get_full_file_thumbnail_path_creates_directory_if_not_exists()
     {
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-id-dir',
             'file_type' => 'video',
             'filename' => 'video.mp4',
             'public_path' => 'test/path',
@@ -169,12 +170,11 @@ class ThumbnailServiceTest extends TestCase
         $pathService = Mockery::mock(PathService::class);
         $fileOperations = Mockery::mock(FileOperationsService::class);
 
-        $expectedThumbnailDir = THUMBS_SUBDIR . DS . 'test' . DS . 'path' . DS;
         $expectedStoragePath = '/storage/path';
 
         $pathService->shouldReceive('getThumbnailAbsPath')->once()->andReturn($expectedStoragePath);
-        $fileOperations->shouldReceive('directoryExists')->with($expectedThumbnailDir)->once()->andReturn(false);
-        $fileOperations->shouldReceive('makeFolder')->with($expectedThumbnailDir)->once()->andReturn(true);
+        $fileOperations->shouldReceive('directoryExists')->with(THUMBS_SUBDIR)->once()->andReturn(false);
+        $fileOperations->shouldReceive('makeFolder')->with(THUMBS_SUBDIR)->once()->andReturn(true);
 
         $service = new ThumbnailService($pathService, $fileOperations);
         $result = $service->getFullFileThumbnailPath($file);
@@ -272,6 +272,7 @@ class ThumbnailServiceTest extends TestCase
         imagedestroy($image);
 
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-img-success',
             'file_type' => 'image',
             'filename' => 'test_image.jpg',
             'private_path' => $tempDir,
@@ -407,6 +408,7 @@ class ThumbnailServiceTest extends TestCase
         }
 
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-vid-success',
             'file_type' => 'video',
             'filename' => 'test_video.mp4',
             'private_path' => $tempDir,
@@ -428,7 +430,7 @@ class ThumbnailServiceTest extends TestCase
         $this->assertEquals(1, $result);
 
         // Verify the thumbnail file was created
-        $thumbnailPath = $tempDir . '/test_video.mp4.jpeg';
+        $thumbnailPath = $tempDir . '/thumb-vid-success.jpeg';
         $this->assertFileExists($thumbnailPath);
 
         // Verify the thumbnail is a valid image
@@ -565,6 +567,7 @@ class ThumbnailServiceTest extends TestCase
     public function test_get_full_file_thumbnail_path_with_deep_nesting()
     {
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-id-deep',
             'file_type' => 'image',
             'filename' => 'deep.jpg',
             'public_path' => 'level1/level2/level3/level4',
@@ -573,17 +576,15 @@ class ThumbnailServiceTest extends TestCase
         $pathService = Mockery::mock(PathService::class);
         $fileOperations = Mockery::mock(FileOperationsService::class);
 
-        $expectedThumbnailDir = THUMBS_SUBDIR . DS . 'level1' . DS . 'level2' . DS . 'level3' . DS . 'level4' . DS;
         $expectedStoragePath = '/storage/path';
 
         $pathService->shouldReceive('getThumbnailAbsPath')->once()->andReturn($expectedStoragePath);
-        $fileOperations->shouldReceive('directoryExists')->with($expectedThumbnailDir)->once()->andReturn(false);
-        $fileOperations->shouldReceive('makeFolder')->with($expectedThumbnailDir)->once()->andReturn(true);
+        $fileOperations->shouldReceive('directoryExists')->with(THUMBS_SUBDIR)->once()->andReturn(true);
 
         $service = new ThumbnailService($pathService, $fileOperations);
         $result = $service->getFullFileThumbnailPath($file);
 
-        $expectedPath = $expectedStoragePath . DS . 'level1' . DS . 'level2' . DS . 'level3' . DS . 'level4' . DS . 'deep.jpg';
+        $expectedPath = $expectedStoragePath . DS . 'thumb-id-deep.jpg';
         $this->assertEquals($expectedPath, $result);
     }
 
@@ -591,6 +592,7 @@ class ThumbnailServiceTest extends TestCase
     public function test_get_full_file_thumbnail_path_with_empty_public_path()
     {
         $file = LocalFile::factory()->make([
+            'id' => 'thumb-id-root',
             'file_type' => 'image',
             'filename' => 'root.jpg',
             'public_path' => '',
@@ -599,16 +601,15 @@ class ThumbnailServiceTest extends TestCase
         $pathService = Mockery::mock(PathService::class);
         $fileOperations = Mockery::mock(FileOperationsService::class);
 
-        $expectedThumbnailDir = THUMBS_SUBDIR . DS;
         $expectedStoragePath = '/storage/path';
 
         $pathService->shouldReceive('getThumbnailAbsPath')->once()->andReturn($expectedStoragePath);
-        $fileOperations->shouldReceive('directoryExists')->with($expectedThumbnailDir)->once()->andReturn(true);
+        $fileOperations->shouldReceive('directoryExists')->with(THUMBS_SUBDIR)->once()->andReturn(true);
 
         $service = new ThumbnailService($pathService, $fileOperations);
         $result = $service->getFullFileThumbnailPath($file);
 
-        $expectedPath = $expectedStoragePath . DS . 'root.jpg';
+        $expectedPath = $expectedStoragePath . DS . 'thumb-id-root.jpg';
         $this->assertEquals($expectedPath, $result);
     }
 

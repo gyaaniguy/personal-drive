@@ -97,18 +97,32 @@ class ThumbnailService
 
     public function getFullFileThumbnailPath(LocalFile $file): string
     {
-        $fileThumbnailDirPath = THUMBS_SUBDIR . DS . $file->getPublicPath();
-
-        if (!$this->fileOperationsService->directoryExists($fileThumbnailDirPath)) {
-            $this->fileOperationsService->makeFolder($fileThumbnailDirPath);
+        if (!$this->fileOperationsService->directoryExists(THUMBS_SUBDIR)) {
+            $this->fileOperationsService->makeFolder(THUMBS_SUBDIR);
         }
+
+        return $this->thumbnailPathFor($file);
+    }
+
+    private function thumbnailPathFor(LocalFile $file): string
+    {
+        $extension = $file->file_type === self::VIDEO_TYPE
+            ? self::IMAGE_EXT
+            : '.' . pathinfo($file->filename, PATHINFO_EXTENSION);
 
         return $this->pathService->getThumbnailAbsPath()
             . DS
-            . $file->getPublicPathPlusName()
-            . ($file->file_type === 'video' ? self::IMAGE_EXT : '');
+            . $file->id
+            . $extension;
     }
 
+    public function deleteThumbnail(LocalFile $file): void
+    {
+        $thumbnailPath = $this->thumbnailPathFor($file);
+        if (is_file($thumbnailPath)) {
+            @unlink($thumbnailPath);
+        }
+    }
 
     protected function resizeImage(string $privateFilePath, string $fullFileThumbnailPath): bool
     {

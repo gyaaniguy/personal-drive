@@ -4,6 +4,7 @@ namespace Tests\Unit\Services;
 
 use App\Models\LocalFile;
 use App\Services\FileDeleteService;
+use App\Services\ThumbnailService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -303,7 +304,7 @@ class FileDeleteServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->fileDeleteService = new FileDeleteService();
+        $this->fileDeleteService = new FileDeleteService(app(ThumbnailService::class));
 
         // create temp directory and file
         $this->tempDir = sys_get_temp_dir() . '/testDir/';

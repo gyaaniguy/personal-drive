@@ -288,7 +288,8 @@ class UploadService
         // Existing same-name file: stage to temp for the web confirm-flow, or
         // skip it when the caller opted out of overwriting (stateless API default).
         $destinationFullPath = $privatePath . $sanitizedPath;
-        if (file_exists($destinationFullPath) && ($tempReady || !$overwrite)) {
+        $replacingExisting = file_exists($destinationFullPath);
+        if ($replacingExisting && ($tempReady || !$overwrite)) {
             if ($tempReady) {
                 $this->uploadToTemp($sanitizedPath, $file, $publicPath);
             }
@@ -304,7 +305,23 @@ class UploadService
         } else {
             $this->uploadToDir(dirname($destinationFullPath), $file, dirname($relativeDestinationPath));
         }
+
+        // Replacing the file in place leaves a thumbnail keyed to the same id but
+        // showing the old content; clear the flag so the client regenerates it.
+        if ($replacingExisting) {
+            $this->invalidateReplacedThumbnail($destinationFullPath, $sanitizedName);
+        }
         return 'ok';
+    }
+
+    private function invalidateReplacedThumbnail(string $destinationFullPath, string $filename): void
+    {
+        $publicPath = substr(dirname($destinationFullPath), $this->pathService->getRootPathLen());
+        $existing = LocalFile::getByPathAndName($publicPath, $filename);
+        if ($existing && $existing->has_thumbnail) {
+            $existing->has_thumbnail = false;
+            $existing->save();
+        }
     }
 
     private function isPathConflict(string $relativeDestinationPath, string $relativeBasePath, string $sanitizedPath): bool
