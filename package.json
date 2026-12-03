@@ -4,7 +4,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:js": "node --test resources/js/lib/sanitizeHtml.test.js",
+        "test:js": "node --test resources/js/lib/sanitizeHtml.test.js resources/js/lib/uploadStatus.test.js",
         "lint:fix": "eslint --fix resources/js"
     },
     "devDependencies": {

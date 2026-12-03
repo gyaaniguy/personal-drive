@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { router } from "@inertiajs/react";
+import { shouldBlockVisit, UPLOAD_LEAVE_CONFIRM } from "@/lib/uploadStatus.js";
 
 const STORAGE_KEY = "personal-drive-uploads";
 
@@ -18,6 +20,7 @@ const useUploadQueue = () => {
     const doneRef = useRef(null);
     const cancelTokensRef = useRef(new Map());
     const cancelledIdsRef = useRef(new Set());
+    const activeRef = useRef(false);
     const [items, setItems] = useState(queueRef.current);
 
     const save = (nextItems) => {
@@ -68,6 +71,7 @@ const useUploadQueue = () => {
                         }
 
                         doneRef.current = done;
+                        activeRef.current = true;
                         update(item.id, { status: "uploading" });
 
                         const onProgress = (progress) => {
@@ -89,6 +93,7 @@ const useUploadQueue = () => {
                     }),
             )
             .finally(() => {
+                activeRef.current = false;
                 doneRef.current = null;
                 cancelTokensRef.current.delete(item.id);
                 cancelledIdsRef.current.delete(item.id);
@@ -134,6 +139,20 @@ const useUploadQueue = () => {
         window.addEventListener("storage", sync);
 
         return () => window.removeEventListener("storage", sync);
+    }, []);
+
+    // Keep an in-flight upload alive: a navigation (GET visit) would abort it,
+    // so block it unless the user confirms leaving. Programmatic POSTs pass.
+    useEffect(() => {
+        return router.on("before", (event) =>
+            shouldBlockVisit({
+                uploadActive: activeRef.current,
+                method: event.detail.visit.method,
+                confirmLeave: () => window.confirm(UPLOAD_LEAVE_CONFIRM),
+            })
+                ? false
+                : undefined,
+        );
     }, []);
 
     return { add, cancel, canCancel, finish, items };
