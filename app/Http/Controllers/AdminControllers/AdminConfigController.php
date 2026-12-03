@@ -69,6 +69,10 @@ class AdminConfigController extends Controller
 
     public function twoFactorGetQr(): JsonResponse
     {
+        // The QR holds the secret: show it only while enrolling, never the live one.
+        if ($this->twoFactorService->isTwoFactorEnabled()) {
+            return ResponseHelper::json('Two Factor is already enabled', false, 409);
+        }
         $twoFactorSecret = $this->twoFactorService->prepareSecretForQr();
         $qrCodeSvgStr = $this->twoFactorService->generateQr($twoFactorSecret);
         return ResponseHelper::json($qrCodeSvgStr);

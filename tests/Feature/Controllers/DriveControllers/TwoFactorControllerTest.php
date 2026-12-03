@@ -158,7 +158,7 @@ class TwoFactorControllerTest extends BaseFeatureTest
         );
 
         $response->assertRedirect(route('drive'));
-        $this->twoFactorGenMockStub();
+        $this->getQrPost()->assertStatus(409);
         $this->withServerVariables(['REMOTE_ADDR' => '10.10.10.10']);
         $response = $this->post(
             route('admin-config.two-factor-code-disable'),
@@ -230,6 +230,17 @@ class TwoFactorControllerTest extends BaseFeatureTest
         $this->getQrPost();
 
         $this->assertSame($enabledSecret, $this->storedTwoFactorSecret());
+    }
+
+    public function test_qr_request_is_refused_once_two_factor_is_enabled(): void
+    {
+        $this->getQrPost();
+        $this->postEnableTwoFactor($this->currentCodeForStoredSecret());
+
+        $response = $this->getQrPost();
+
+        $response->assertStatus(409);
+        $response->assertExactJson(['status' => false, 'message' => 'Two Factor is already enabled']);
     }
 
     public function test_four_wrong_codes_then_correct_code_still_succeeds()
