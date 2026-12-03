@@ -4,22 +4,23 @@ namespace App\Services;
 
 use App\Exceptions\PersonalDriveExceptions\FetchFileException;
 use Illuminate\Database\Eloquent\Collection;
+use Closure;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use ZipArchive;
+use ZipStream\ZipStream;
 
 class DownloadService
 {
     /**
-     * @throws FetchFileException
+     * Path of the file to send as is, or null when the selection is sent as a zip.
      */
-    public function generateDownloadPath(Collection $localFiles, bool $hideParentFolders = false): string
+    public function generateDownloadPath(Collection $localFiles): ?string
     {
-        if ($this->isSingleFile($localFiles)) {
-            return $localFiles[0]->getPrivatePathNameForFile();
+        if (!$this->isSingleFile($localFiles)) {
+            return null;
         }
 
-        return $this->createZipFile($localFiles, $hideParentFolders);
+        return $localFiles[0]->getPrivatePathNameForFile();
     }
 
     public function isSingleFile(Collection $localFiles): bool
@@ -32,24 +33,42 @@ class DownloadService
      *                                stored relative to the folder that contains all
      *                                selected files, so the zip does not reveal the
      *                                names of the folders above it.
+     * @return (Closure(): void)|null Writes the zip to the output while the client reads it,
+     *                                so no archive is kept on disk and a client that leaves
+     *                                stops the work. Null when there is nothing to zip.
+     * @throws FetchFileException
      */
-    public function createZipFile(Collection $localFiles, bool $hideParentFolders = false): string
+    public function createZipFile(Collection $localFiles, bool $hideParentFolders = false): ?Closure
     {
-        $outputZipPath = '/tmp' . DS .
-            'personal_drive_' . uniqid('', true) . '_' . now()->format('Y_m_d') . '.zip';
-
-        $zip = new ZipArchive();
-
-        if ($zip->open($outputZipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw FetchFileException::couldNotZip();
+        $entries = $this->zipEntries($localFiles, $hideParentFolders);
+        if ($entries === []) {
+            return null;
         }
 
+        return fn () => $this->writeZip($entries);
+    }
+
+    public function zipFileName(): string
+    {
+        return 'personal_drive_' . uniqid('', true) . '_' . now()->format('Y_m_d') . '.zip';
+    }
+
+    /**
+     * Listed before anything is sent, so a missing file still gets an error response.
+     * A repeated entry name keeps the last file, as ZipArchive did.
+     *
+     * @return array<array-key, string> entry name => file path
+     * @throws FetchFileException
+     */
+    private function zipEntries(Collection $localFiles, bool $hideParentFolders): array
+    {
+        $entries = [];
         $commonFolder = $hideParentFolders ? $this->commonParentFolder($localFiles) : '';
 
         foreach ($localFiles as $localFile) {
             $pathName = $localFile->getPrivatePathNameForFile();
             if (!is_readable($pathName)) {
-                throw $this->missingFileException($zip, $outputZipPath);
+                throw FetchFileException::notFoundDownload();
             }
 
             if (is_dir($pathName)) {
@@ -65,25 +84,35 @@ class DownloadService
 
                     $filePath = $file->getRealPath();
                     if ($filePath === false || !is_readable($filePath)) {
-                        throw $this->missingFileException($zip, $outputZipPath);
+                        throw FetchFileException::notFoundDownload();
                     }
 
                     $relativePath = $localFile->filename . '/' . $iterator->getSubPathname();
 
-                    $zip->addFile($filePath, $relativePath);
+                    $entries[$relativePath] = $filePath;
                 }
             } else {
                 $archivePath = str_replace(DS, '/', $localFile->getPublicPathPlusName());
                 if ($commonFolder !== '') {
                     $archivePath = substr($archivePath, strlen($commonFolder) + 1);
                 }
-                $zip->addFile($pathName, $archivePath);
+                $entries[$archivePath] = $pathName;
             }
         }
 
-        $zip->close();
+        return $entries;
+    }
 
-        return $outputZipPath;
+    /**
+     * @param array<array-key, string> $entries entry name => file path
+     */
+    private function writeZip(array $entries): void
+    {
+        $zip = new ZipStream(sendHttpHeaders: false);
+        foreach ($entries as $entryName => $filePath) {
+            $zip->addFileFromPath((string) $entryName, $filePath);
+        }
+        $zip->finish();
     }
 
     /**
@@ -121,13 +150,5 @@ class DownloadService
         }
 
         return implode('/', $common ?? []);
-    }
-
-    private function missingFileException(ZipArchive $zip, string $outputZipPath): FetchFileException
-    {
-        $zip->close();
-        @unlink($outputZipPath);
-
-        return FetchFileException::notFoundDownload();
     }
 }

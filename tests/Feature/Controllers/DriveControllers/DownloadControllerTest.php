@@ -211,8 +211,53 @@ class DownloadControllerTest extends BaseFeatureTest
 
         $response->assertOk();
         $response->streamedContent();
-        $this->assertSame(1, ignore_user_abort());
+        $this->assertSame(0, ignore_user_abort());
         $this->assertSame($before, count(glob('/tmp/personal_drive_*.zip')));
+    }
+
+    public function test_guest_folder_zip_writes_no_archive_to_disk(): void
+    {
+        $folder = $this->shareFolderAsGuest('foo', 'zip-disk');
+        $before = glob('/tmp/personal_drive_*');
+
+        $response = $this->post('/download-files', [
+            '_token' => csrf_token(),
+            'slug' => 'zip-disk',
+            'fileList' => [$folder->id],
+        ]);
+
+        $response->assertOk();
+        $this->assertSame($before, glob('/tmp/personal_drive_*'));
+        $response->streamedContent();
+        $this->assertSame($before, glob('/tmp/personal_drive_*'));
+    }
+
+    public function test_guest_folder_zip_is_built_while_sending_and_stops_when_the_client_leaves(): void
+    {
+        $folder = $this->shareFolderAsGuest('foo', 'zip-abort');
+        $sourcePath = $folder->getPrivatePathNameForFile() . DS . 'b.txt';
+
+        $response = $this->post('/download-files', [
+            '_token' => csrf_token(),
+            'slug' => 'zip-abort',
+            'fileList' => [$folder->id],
+        ]);
+        $response->assertOk();
+        file_put_contents($sourcePath, 'written after the response was returned');
+
+        $archivePath = tempnam(sys_get_temp_dir(), 'download-zip-');
+        $this->assertNotFalse($archivePath);
+        file_put_contents($archivePath, $response->streamedContent());
+
+        $archive = new ZipArchive;
+        try {
+            $this->assertTrue($archive->open($archivePath) === true);
+            $this->assertSame('written after the response was returned', $archive->getFromName('foo/b.txt'));
+        } finally {
+            $archive->close();
+            unlink($archivePath);
+        }
+        $this->assertSame(0, ignore_user_abort());
     }
 
     public function test_index_zips_a_selected_directory_and_explicit_descendant_only_once(): void
@@ -273,6 +318,16 @@ class DownloadControllerTest extends BaseFeatureTest
         }
     }
 
+
+    private function shareFolderAsGuest(string $folderName, string $slug): LocalFile
+    {
+        $folder = LocalFile::where('filename', $folderName)->where('is_dir', true)->firstOrFail();
+        $this->createShare([$folder->id], '', -1, $slug)->assertSessionHas('status', true);
+        $this->logout();
+        $this->assertGuest();
+
+        return $folder;
+    }
 
     public function test_index_downloads_all_distinct_contents_when_zipping_same_named_files_from_different_paths(): void
     {

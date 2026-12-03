@@ -35,28 +35,12 @@ class DownloadServiceTest extends TestCase
 
     public function testZipNamesAreUniqueAcrossCalls()
     {
-        $dir = sys_get_temp_dir() . '/pd_test_' . uniqid();
-        mkdir($dir . '/sub', 0777, true);
-        file_put_contents($dir . '/sub/a.txt', 'a');
-
-        $file = $this->createMock(LocalFile::class);
-        $file->method('getPrivatePathNameForFile')->willReturn($dir);
-        $file->method('__get')->willReturnMap([['is_dir', true], ['filename', basename($dir)]]);
-
-        $localFiles = new Collection([$file]);
-        $first = $this->downloadService->createZipFile($localFiles);
-        $second = $this->downloadService->createZipFile($localFiles);
+        $first = $this->downloadService->zipFileName();
+        $second = $this->downloadService->zipFileName();
 
         $this->assertNotSame($first, $second);
-        $this->assertFileExists($first);
         preg_match('#personal_drive_([^_]+)_\d{4}_\d{2}_\d{2}\.zip$#', $first, $m);
         $this->assertGreaterThanOrEqual(10, strlen($m[1] ?? ''));
-
-        @unlink($first);
-        @unlink($second);
-        @unlink($dir . '/sub/a.txt');
-        @rmdir($dir . '/sub');
-        @rmdir($dir);
     }
 
     public function testIsSingleFile()

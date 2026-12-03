@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DownloadController extends Controller
 {
@@ -38,7 +39,7 @@ class DownloadController extends Controller
         $this->shareAuthorizationService = $shareAuthorizationService;
     }
 
-    public function index(DownloadRequest $request): BinaryFileResponse|JsonResponse
+    public function index(DownloadRequest $request): BinaryFileResponse|StreamedResponse|JsonResponse
     {
         $fileKeyArray = $request->validated('fileList');
         $localFiles = LocalFile::getByIds($fileKeyArray)->get();
@@ -68,26 +69,40 @@ class DownloadController extends Controller
         return $this->downloadValidFiles($localFiles, $isGuest);
     }
 
-    public function downloadValidFiles(Collection $localFiles, bool $hideParentFolders = false): BinaryFileResponse|JsonResponse
+    public function downloadValidFiles(Collection $localFiles, bool $hideParentFolders = false): BinaryFileResponse|StreamedResponse|JsonResponse
     {
         try {
-            ignore_user_abort(true);
-
-            $downloadFilePath = $this->downloadService->generateDownloadPath($localFiles, $hideParentFolders);
+            $downloadFilePath = $this->downloadService->generateDownloadPath($localFiles);
+            if ($downloadFilePath === null) {
+                return $this->zipDownload($localFiles, $hideParentFolders);
+            }
             if (!file_exists($downloadFilePath)) {
                 return ResponseHelper::json('Perhaps trying to download empty dir ? ', false);
             }
 
-            $response = Response::download(
+            return Response::download(
                 $downloadFilePath,
                 basename($downloadFilePath),
                 ['Content-Disposition' => 'attachment; filename="' . basename($downloadFilePath) . '"']
             );
-            return $this->downloadService->isSingleFile($localFiles) ? $response : $response->deleteFileAfterSend();
         } catch (Exception $e) {
             Log::error('Failed to prepare download', ['exception' => $e]);
 
             return ResponseHelper::json('Could not prepare download', false);
         }
+    }
+
+    private function zipDownload(Collection $localFiles, bool $hideParentFolders): StreamedResponse|JsonResponse
+    {
+        $writeZip = $this->downloadService->createZipFile($localFiles, $hideParentFolders);
+        if ($writeZip === null) {
+            return ResponseHelper::json('Perhaps trying to download empty dir ? ', false);
+        }
+
+        return Response::streamDownload(
+            $writeZip,
+            $this->downloadService->zipFileName(),
+            ['Content-Type' => 'application/zip']
+        );
     }
 }
