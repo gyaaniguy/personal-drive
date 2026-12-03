@@ -93,7 +93,11 @@ class LocalFile extends Model
         );
     }
 
-    public static function modifyFileCollectionForGuest(Collection $fileItems, string $publicPath = ''): \Illuminate\Support\Collection
+    /**
+     * @param string|null $publicPath Folder to hide from each item's path.
+     *                                Null hides each item's own folder.
+     */
+    public static function modifyFileCollectionForGuest(Collection $fileItems, ?string $publicPath = ''): \Illuminate\Support\Collection
     {
         return $fileItems->filter(
             fn ($item) => file_exists($item->getPrivatePathNameForFile())
@@ -102,8 +106,9 @@ class LocalFile extends Model
                 $data = array_merge($item->toArray(), [
                     'date' => filemtime($item->getPrivatePathNameForFile()),
                 ]);
-                if ($publicPath) {
-                    $data['public_path'] = substr($item->getPublicPath(), strlen($publicPath));
+                $hiddenPath = $publicPath ?? $item->public_path;
+                if ($hiddenPath) {
+                    $data['public_path'] = substr($item->getPublicPath(), strlen($hiddenPath));
                 }
 
                 return $data;

@@ -567,7 +567,7 @@ class ShareGuestControllerTest extends BaseFeatureTest
         [$toShareFileIds, $password] = $this->getDataForMakingShare('', 2, 4);
         unset($toShareFileIds[3]);
         $filesObj = LocalFile::getByIds($toShareFileIds)->get();
-        $filesObj = LocalFile::modifyFileCollectionForGuest($filesObj);
+        $filesObj = LocalFile::modifyFileCollectionForGuest($filesObj, null);
 
         $filesObjBar = LocalFile::getByPublicPathLikeSearch('bar')->get();
         $filesObjBar = LocalFile::modifyFileCollectionForGuest($filesObjBar);

@@ -25,16 +25,16 @@ class ShareFilesGuestController extends Controller
             throw ShareFileException::shareWrongPassword();
         }
 
-        $basePath = $share->basePath();
         if ($path) {
-            $files = Share::getFilenamesByPath(
-                $share->id,
-                ($basePath ? $basePath . DS : '') . $path
+            $files = $share->sharedFoldersNamed(explode('/', $path)[0])->flatMap(
+                fn (LocalFile $folder) => LocalFile::modifyFileCollectionForGuest(
+                    Share::getFilenamesByPath($share->id, $folder->getPublicPath() . $path),
+                    $folder->public_path
+                )
             );
         } else {
-            $files = Share::getFilenamesBySlug($slug);
+            $files = LocalFile::modifyFileCollectionForGuest(Share::getFilenamesBySlug($slug), null);
         }
-        $files = LocalFile::modifyFileCollectionForGuest($files, $basePath);
 
         return Inertia::render(
             'Drive/ShareFilesGuestHome',

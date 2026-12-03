@@ -90,17 +90,21 @@ class Share extends Model
     }
 
     /**
-     * Folder (relative to the drive root) that holds this share's files right now.
+     * Directly shared folders with this name. A guest path below the share
+     * root always starts with the name of one of them.
      *
      * Read from the shared files, not from the stored `public_path` column:
-     * that column is written once when the share is created and goes stale
-     * when a shared item, or one of its parent folders, is renamed or moved.
+     * that column is written once when the share is created, goes stale when
+     * a shared item or one of its parent folders is renamed or moved, and
+     * cannot describe a share whose items come from different folders.
      */
-    public function basePath(): string
+    public function sharedFoldersNamed(string $name): Collection
     {
-        $firstFile = $this->localFiles()->orderBy('local_files.public_path')->first();
-
-        return (string) ($firstFile->public_path ?? '');
+        return $this->localFiles()
+            ->where('local_files.filename', $name)
+            ->where('local_files.is_dir', true)
+            ->orderBy('local_files.id')
+            ->get();
     }
 
     public static function getFilenamesByPath(int $shareID, string $path): Collection
