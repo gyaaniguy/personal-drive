@@ -38,6 +38,10 @@ return [
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
             'busy_timeout' => 5000,
+            // Take the write lock at BEGIN, so busy_timeout applies. A deferred
+            // transaction that reads first fails at once with "database is locked"
+            // when another connection wrote in between.
+            'transaction_mode' => 'IMMEDIATE',
             'journal_mode' => 'WAL',
             'synchronous' => 'NORMAL',
         ],
