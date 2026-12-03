@@ -48,6 +48,8 @@ class AdminConfigService
 
     private function applyStoragePath(string $storagePath): array
     {
+        $unchanged = $this->isCurrentStoragePath($storagePath);
+
         if (!$this->updateSetting($storagePath)) {
             return ['status' => false, 'message' => 'Failed to save storage path setting'];
         }
@@ -62,10 +64,28 @@ class AdminConfigService
             return ['status' => false, 'message' => 'Unable to create thumbnail directory. Check Permissions'];
         }
 
-        LocalFile::clearTable();
-        $this->localFileStatsService->generateStats();
+        if (!$unchanged) {
+            LocalFile::clearTable();
+            $this->localFileStatsService->generateStats();
+        }
 
         return ['status' => true, 'message' => 'Storage path updated successfully'];
+    }
+
+    private function isCurrentStoragePath(string $storagePath): bool
+    {
+        try {
+            $current = $this->normalizePath(Setting::getStoragePath());
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $current !== '' && $current === $this->normalizePath($storagePath);
+    }
+
+    private function normalizePath(string $path): string
+    {
+        return rtrim(trim($path), '/');
     }
 
     public function updateSetting(string $storagePath): bool
