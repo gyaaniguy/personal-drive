@@ -38,8 +38,10 @@ class FileRenameService
     {
         $dirPublicPathname = $file->getPublicPathPlusName();
         $newFolderPublicPath = $file->getPublicPathPlusName($newFilename);
+        // Keyset paging: each chunk rewrites public_path, the column the query filters on,
+        // so offset paging would skip rows that slid back into already-read pages.
         LocalFile::getByPublicPathLikeSearch($dirPublicPathname)
-            ->chunk(
+            ->chunkById(
                 100,
                 function ($childFiles) use ($dirPublicPathname, $newFolderPublicPath) {
                     $updates = [];
