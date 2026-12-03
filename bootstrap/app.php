@@ -125,6 +125,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return redirect()->back();
             }
             if ($e instanceof ValidationException) {
+                // A form request may attach its own response (see FileSaveRequest).
+                if ($e->response) {
+                    return $e->response;
+                }
                 session()->flash('message', 'Please check the form for errors.');
                 session()->flash('status', false);
 
