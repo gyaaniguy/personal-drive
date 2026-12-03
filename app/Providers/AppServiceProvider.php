@@ -102,6 +102,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for(
             'guest',
             function (Request $request) {
+                // This limit protects public share links. A logged-in user
+                // is not a guest and must not be slowed down by it.
+                if ($request->user()) {
+                    return Limit::none();
+                }
+
                 return [
                     Limit::perMinute(60)
                         ->by($request->ip())
