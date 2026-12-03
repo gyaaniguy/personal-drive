@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ShareControllers;
 
 use App\Exceptions\PersonalDriveExceptions\ShareFileException;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\HandleGuestShareMiddleware;
 use App\Http\Requests\DriveRequests\ShareFilesGuestPasswordRequest;
 use App\Http\Requests\DriveRequests\ShareFilesGuestRequest;
 use App\Models\LocalFile;
@@ -67,7 +68,7 @@ class ShareFilesGuestController extends Controller
         }
 
         if (Hash::check($password, $share->password)) {
-            Session::put("shared_{$slug}_authenticated", true);
+            Session::put("shared_{$slug}_authenticated", HandleGuestShareMiddleware::unlockToken($share));
             Session::put("share_id", $share->id);
             return redirect("/shared/$slug");
         }

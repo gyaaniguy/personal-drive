@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Middleware;
 
+use App\Http\Middleware\HandleGuestShareMiddleware;
 use App\Models\Share;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,7 +96,7 @@ class HandleGuestShareMiddlewareTest extends BaseFeatureTest
             ]
         );
 
-        Session::put('shared_test-slug_authenticated', true);
+        Session::put('shared_test-slug_authenticated', HandleGuestShareMiddleware::unlockToken($share));
         Session::put('share_id', $share->id);
 
         $response = $this->get(route('shared', ['slug' => 'test-slug']));

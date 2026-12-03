@@ -30,6 +30,12 @@ class HandleGuestShareMiddleware
 
     public function isNeedsPassword($share, mixed $slug): bool
     {
-        return $share->password && !Session::get("shared_{$slug}_authenticated");
+        return $share->password && Session::get("shared_{$slug}_authenticated") !== self::unlockToken($share);
+    }
+
+    // Binds an unlock to this share row and its current password, so a recreated slug needs the password again.
+    public static function unlockToken(Share $share): string
+    {
+        return sha1($share->id . '|' . $share->password);
     }
 }

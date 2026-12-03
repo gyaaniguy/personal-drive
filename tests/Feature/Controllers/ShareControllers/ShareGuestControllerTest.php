@@ -29,7 +29,7 @@ class ShareGuestControllerTest extends BaseFeatureTest
 
         $response = $this->postCheckPassword($slug1, 'password1');
         $shareSlug1 = Share::whereBySlug($slug1)->first();
-        $response->assertSessionHas("shared_{$slug1}_authenticated", true);
+        $response->assertSessionHas("shared_{$slug1}_authenticated", HandleGuestShareMiddleware::unlockToken($shareSlug1));
         $response->assertSessionHas('share_id', $shareSlug1->id);
         $response->assertStatus(302);
         $response->assertRedirect('/shared/' . $slug1);
@@ -711,6 +711,44 @@ class ShareGuestControllerTest extends BaseFeatureTest
 
         $response->assertRedirect(route('login', ['slug' => $slug]));
         $this->assertStringNotContainsString($contents, $response->getContent());
+    }
+
+    public function test_recreated_share_with_same_slug_requires_new_password(): void
+    {
+        $slug = 'recreated-share';
+        $file = LocalFile::where('filename', 'ace.txt')
+            ->where('public_path', '')
+            ->firstOrFail();
+        $this->createShare([$file->id], 'password1', 7, $slug);
+        $oldShareId = $this->getSlugId($slug);
+        $this->logout();
+
+        $this->postCheckPassword($slug, 'password1')
+            ->assertRedirect('/shared/' . $slug);
+        $this->get('/shared/' . $slug)->assertOk();
+
+        $this->actingAs(\App\Models\User::firstOrFail());
+        $this->post(route('drive.share-delete'), ['_token' => csrf_token(), 'id' => $oldShareId])
+            ->assertSessionHas('status', true);
+        $this->createShare([$file->id], 'password2', 7, $slug);
+        // Same guest browser session: drop the admin login without invalidating the session.
+        auth()->guard('web')->logout();
+
+        $passwordPage = route('shared.password', ['slug' => $slug]);
+        $this->get('/shared/' . $slug)->assertRedirect($passwordPage);
+        $this->get(route('drive.fetch-file', ['id' => $file->id, 'slug' => $slug]))
+            ->assertRedirect($passwordPage);
+        $this->get(route('drive.get-thumb', ['id' => $file->id, 'slug' => $slug]))
+            ->assertRedirect($passwordPage);
+        $this->post('/download-files', [
+            '_token' => csrf_token(),
+            'fileList' => [$file->id],
+            'slug' => $slug,
+        ])->assertRedirect($passwordPage);
+
+        $this->postCheckPassword($slug, 'password2')
+            ->assertRedirect('/shared/' . $slug);
+        $this->get('/shared/' . $slug)->assertOk();
     }
 
     public function test_deleted_share_cannot_stream_authenticated_guest_thumbnail_bytes(): void
