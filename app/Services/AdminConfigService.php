@@ -29,6 +29,10 @@ class AdminConfigService
     {
         $storagePath = trim(rtrim($storagePath, '/'));
 
+        if ($this->isInsidePublicPath($storagePath)) {
+            return ['status' => false, 'message' => 'Storage path must not be inside the public web folder'];
+        }
+
         try {
             DB::beginTransaction();
 
@@ -70,6 +74,41 @@ class AdminConfigService
         }
 
         return ['status' => true, 'message' => 'Storage path updated successfully'];
+    }
+
+    private function isInsidePublicPath(string $storagePath): bool
+    {
+        $public = realpath(public_path());
+        if ($public === false) {
+            return false;
+        }
+
+        $real = $this->resolveNearestExisting($storagePath);
+
+        return $real !== false && str_starts_with($real . DS, rtrim($public, DS) . DS);
+    }
+
+    private function resolveNearestExisting(string $path): string|false
+    {
+        $missing = [];
+        while (($real = realpath($path)) === false) {
+            $parent = dirname($path);
+            if ($parent === $path) {
+                return false;
+            }
+            $missing[] = basename($path);
+            $path = $parent;
+        }
+
+        foreach (array_reverse($missing) as $part) {
+            if ($part === '..') {
+                $real = dirname($real);
+            } elseif ($part !== '.' && $part !== '') {
+                $real = rtrim($real, DS) . DS . $part;
+            }
+        }
+
+        return $real;
     }
 
     private function isCurrentStoragePath(string $storagePath): bool
