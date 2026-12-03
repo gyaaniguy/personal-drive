@@ -196,9 +196,7 @@ The setup script adjusts permissions and ownership if provided with root access.
 
 To run behind a Http proxy, configure to allow trusted headers and specify the ips to trust. This typically refers to the headers sent by your proxy server and the ip on which it is running.
 
-1. Set `TRUSTED_PROXIES` in the .env file in the root of the directory to the exact ip your proxy connects from, e.g. `TRUSTED_PROXIES=127.0.0.1` or `TRUSTED_PROXIES=some.ip,ano.ther.ip`.
-   - With Docker, the proxy connects from the gateway of the container network, not `127.0.0.1`. Find it with `docker network inspect <network> | grep Gateway`.
-   - `TRUSTED_PROXIES=*` trusts every ip. **Only use it when the app port cannot be reached directly** (e.g. bound to `127.0.0.1` as in the compose examples above). Otherwise anyone can fake their ip with the `X-Forwarded-For` header and bypass the login, share password and 2FA rate limits.
+1. `TRUSTED_PROXIES=some.ip,ano.ther.ip` in .env, the ip your proxy connects from. With Docker, use the container network gateway. `TRUSTED_PROXIES=*` trusts all ips: only safe if the app port is not publicly reachable.
 2. Optionally adjust headers to trust via `TRUSTED_HEADERS` in .env
 
 ### Disable Authentication, login.
