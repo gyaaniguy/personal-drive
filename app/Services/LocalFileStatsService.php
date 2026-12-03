@@ -6,6 +6,7 @@ use App\Exceptions\PersonalDriveExceptions\UploadFileException;
 use App\Models\LocalFile;
 use Exception;
 use FilesystemIterator;
+use Illuminate\Support\LazyCollection;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -104,12 +105,15 @@ class LocalFileStatsService
             $destinationFullPaths[] = $privatePath . $fileNameWithUploadedPath;
         }
 
-        $items = collect($this->createFileIterator($privatePath));
+        // Streamed, not collected: holding every entry costs ~8 KB each and
+        // exhausts the memory limit on large drives.
+        $items = LazyCollection::make(function () use ($privatePath) {
+            yield from $this->createFileIterator($privatePath);
+        });
         if ($destinationFullPaths) {
+            $wantedPaths = array_flip($destinationFullPaths);
             $items = $items->filter(
-                function (SplFileInfo $item) use ($destinationFullPaths) {
-                    return in_array($item->getPathname(), $destinationFullPaths);
-                }
+                fn (SplFileInfo $item) => isset($wantedPaths[$item->getPathname()])
             );
         }
         $rootPathLen = $this->pathService->getRootPathLen();
