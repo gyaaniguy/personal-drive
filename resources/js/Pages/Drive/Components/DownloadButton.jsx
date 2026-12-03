@@ -2,6 +2,7 @@ import { useState } from "react";
 import { DownloadIcon } from "lucide-react";
 import Button from "./Generic/Button.jsx";
 import NProgress from "nprogress";
+import { parseDownloadFilename } from "../../../lib/parseDownloadFilename.js";
 
 const DownloadButton = ({
     setSelectedFiles,
@@ -25,9 +26,7 @@ const DownloadButton = ({
         link.href = url;
         // Try to get filename from response headers
         const contentDisposition = response.headers["content-disposition"];
-        const fileName = contentDisposition
-            ? contentDisposition.split("filename=")[1].replace(/['"]/g, "")
-            : "download";
+        const fileName = parseDownloadFilename(contentDisposition);
         link.setAttribute("download", fileName);
         document.body.appendChild(link);
         link.click();
