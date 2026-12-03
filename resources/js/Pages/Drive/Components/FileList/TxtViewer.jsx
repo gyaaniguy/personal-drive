@@ -4,6 +4,7 @@ import { Marked } from "marked";
 import { markedHighlight } from "marked-highlight";
 import hljs from "highlight.js";
 import { sanitizeHtml } from "../../../../lib/sanitizeHtml.js";
+import { fetchTextContent } from "../../../../lib/fetchTextContent.js";
 import { useLocalStorageBool } from "@/Pages/Drive/Hooks/useLocalStorageBool.jsx";
 import "highlight.js/styles/github-dark.css"; // Or any other theme you prefer
 
@@ -48,9 +49,9 @@ const TxtViewer = ({
 
     const fetchTextFile = async (src) => {
         try {
-            const response = await axios.get(src);
-            setContent(response.data || "");
-            setEditedContent(response.data || "");
+            const data = await fetchTextContent(src);
+            setContent(data || "");
+            setEditedContent(data || "");
         } catch (err) {
             console.error("Error fetching file:", err);
         }
