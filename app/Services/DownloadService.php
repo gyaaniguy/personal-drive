@@ -68,7 +68,7 @@ class DownloadService
                         throw $this->missingFileException($zip, $outputZipPath);
                     }
 
-                    $relativePath = substr($filePath, strlen(dirname($pathName)) + 1);
+                    $relativePath = $localFile->filename . '/' . $iterator->getSubPathname();
 
                     $zip->addFile($filePath, $relativePath);
                 }

@@ -41,7 +41,7 @@ class DownloadServiceTest extends TestCase
 
         $file = $this->createMock(LocalFile::class);
         $file->method('getPrivatePathNameForFile')->willReturn($dir);
-        $file->method('__get')->with('is_dir')->willReturn(true);
+        $file->method('__get')->willReturnMap([['is_dir', true], ['filename', basename($dir)]]);
 
         $localFiles = new Collection([$file]);
         $first = $this->downloadService->createZipFile($localFiles);
