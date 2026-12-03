@@ -89,6 +89,20 @@ class Share extends Model
         return $this->hasManyThrough(LocalFile::class, SharedFile::class, 'share_id', 'id', 'id', 'file_id');
     }
 
+    /**
+     * Folder (relative to the drive root) that holds this share's files right now.
+     *
+     * Read from the shared files, not from the stored `public_path` column:
+     * that column is written once when the share is created and goes stale
+     * when a shared item, or one of its parent folders, is renamed or moved.
+     */
+    public function basePath(): string
+    {
+        $firstFile = $this->localFiles()->orderBy('local_files.public_path')->first();
+
+        return (string) ($firstFile?->public_path ?? '');
+    }
+
     public static function getFilenamesByPath(int $shareID, string $path): Collection
     {
         return LocalFile::where('public_path', $path)
