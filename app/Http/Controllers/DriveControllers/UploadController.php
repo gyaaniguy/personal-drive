@@ -27,6 +27,7 @@ class UploadController extends Controller
     public function store(UploadRequest $request): RedirectResponse
     {
         $files = $request->validated('files');
+        $expectedCount = max((int) $request->validated('fileCount'), count($files));
         $result = $this->uploadService->upload($files, $request->validated('path') ?? '', useTempForConflicts: true, swallowErrors: false, overwrite: true);
         $conflictsMessage = $this->uploadService->conflictsMessage($result['conflicts']);
 
@@ -39,7 +40,7 @@ class UploadController extends Controller
         }
 
         if ($result['successful'] > 0) {
-            return $this->success('Files uploaded: ' . $result['successful'] . ' out of ' . count($files) . $conflictsMessage);
+            return $this->success('Files uploaded: ' . $result['successful'] . ' out of ' . $expectedCount . $conflictsMessage);
         }
 
         return $this->error('Some/All Files upload failed' . $conflictsMessage);

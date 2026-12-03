@@ -82,6 +82,7 @@ class FileController extends Controller
     public function upload(UploadRequest $request): JsonResponse
     {
         $files = $request->validated('files');
+        $expectedCount = max((int) $request->validated('fileCount'), count($files));
         $result = $this->uploadService->upload(
             $files,
             $request->validated('path') ?? '',
@@ -91,7 +92,7 @@ class FileController extends Controller
         );
 
         $message = $result['successful'] > 0
-            ? 'Files uploaded: ' . $result['successful'] . ' out of ' . count($files)
+            ? 'Files uploaded: ' . $result['successful'] . ' out of ' . $expectedCount
             : ($result['duplicates'] > 0 ? 'No new files uploaded' : 'Some/All Files upload failed');
 
         if ($result['duplicates'] > 0) {

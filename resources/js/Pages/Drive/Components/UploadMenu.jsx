@@ -48,6 +48,7 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
         });
 
         formData.append("path", path);
+        formData.append("fileCount", selectedFileForUpload.length);
 
         router.post("/upload", formData, {
             only: ["files", "flash"],

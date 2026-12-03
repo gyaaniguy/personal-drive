@@ -65,6 +65,22 @@ class UploadControllerTest extends BaseFeatureTest
         Storage::disk('local')->assertExists(CONTENT_SUBDIR . DS . $testPath . DS . $testFileName2);
     }
 
+    public function test_store_reports_client_count_when_server_drops_files()
+    {
+        // The browser sent 5 files but PHP's max_file_uploads delivered only 3.
+        // The client reports its true count, so the message must not claim "3 out of 3".
+        $files = $this->getFilesForFileNames(['a.txt', 'b.txt', 'c.txt']);
+        $response = $this->post(
+            route('drive.upload'), [
+            '_token' => csrf_token(),
+            'files' => $files,
+            'path' => '',
+            'fileCount' => 5,
+            ]
+        );
+        $response->assertSessionHas('status', true);
+        $response->assertSessionHas('message', 'Files uploaded: 3 out of 5');
+    }
 
     public function createItem(string $fileName, string $testPath = '', bool $isFile = true): TestResponse
     {
