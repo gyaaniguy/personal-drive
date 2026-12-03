@@ -178,8 +178,37 @@ class UploadService
             overwrite: $overwrite,
         );
         $this->localFileStatsService->generateStats($publicPath, $files);
+        $this->indexMissingFolders($publicPath);
 
         return $result + ['publicPath' => $publicPath];
+    }
+
+    private function indexMissingFolders(string $publicPath): void
+    {
+        if ($publicPath === '') {
+            return;
+        }
+        $parentPublic = '';
+        foreach (explode('/', $publicPath) as $name) {
+            $exists = LocalFile::where('user_id', auth()->user()->id)
+                ->where('filename', $name)
+                ->where('public_path', $parentPublic)
+                ->where('is_dir', 1)
+                ->exists();
+            $parentPrivate = $this->pathService->genPrivatePathFromPublic($parentPublic);
+            if (!is_dir($parentPrivate . $name)) {
+                return;
+            }
+            if (!$exists) {
+                $this->localFileStatsService->addItemPathStat(
+                    $name,
+                    $parentPrivate,
+                    $parentPublic,
+                    true
+                );
+            }
+            $parentPublic = ltrim($parentPublic . '/' . $name, '/');
+        }
     }
 
     public function conflictsMessage(array $conflicts): string
