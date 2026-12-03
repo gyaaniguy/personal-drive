@@ -1,6 +1,7 @@
-const ImageViewer = ({ id, slug }) => {
-    let src = "/fetch-file/" + id;
-    src += slug ? "/" + slug : "";
+import { fetchFileUrl } from "@/lib/fetchFileUrl.js";
+
+const ImageViewer = ({ id, slug, version }) => {
+    const src = fetchFileUrl(id, slug, version);
     return (
         <img
             key={src}

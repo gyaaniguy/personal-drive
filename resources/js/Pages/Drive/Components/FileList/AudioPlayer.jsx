@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useLocalStorageBool } from "@/Pages/Drive/Hooks/useLocalStorageBool.jsx";
+import { fetchFileUrl } from "@/lib/fetchFileUrl.js";
 
-const AudioPlayer = ({ id, slug }) => {
-    let src = "/fetch-file/" + id;
-    src += slug ? "/" + slug : "";
+const AudioPlayer = ({ id, slug, version }) => {
+    const src = fetchFileUrl(id, slug, version);
 
     const audioRef = useRef(null);
 

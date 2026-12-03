@@ -6,6 +6,7 @@ import FavoriteButton from "@/Pages/Drive/Components/FavoriteButton.jsx";
 import DownloadButton from "@/Pages/Drive/Components/DownloadButton.jsx";
 import ShowShareModalButton from "@/Pages/Drive/Components/Shares/ShowShareModalButton.jsx";
 import RenameModalButton from "@/Pages/Drive/Components/Shares/RenameModalButton.jsx";
+import { fetchThumbUrl } from "@/lib/fetchFileUrl.js";
 
 const FileTileViewCard = React.memo(function FileTileViewCard({
     file,
@@ -28,8 +29,7 @@ const FileTileViewCard = React.memo(function FileTileViewCard({
     onAddFavorite,
 }) {
     const selectedFileSet = new Set([file.id]);
-    let imageSrc = "/fetch-thumb/" + file.id;
-    imageSrc += slug ? "/" + slug : "";
+    const imageSrc = fetchThumbUrl(file.id, slug, file.date);
 
     return (
         <div

@@ -32,6 +32,7 @@ const MediaViewer = ({
     const timeoutRef = useRef(null);
     let selectedFileType = previewFile.file_type;
     let selectedid = previewFile.id;
+    let selectedVersion = previewFile.date;
     let currentFileIndex = previewAbleFiles.current.findIndex(
         (file) => file.id === selectedid,
     );
@@ -157,19 +158,39 @@ const MediaViewer = ({
                 >
                     {selectedid &&
                         ((selectedFileType === "video" && (
-                            <VideoPlayer id={selectedid} slug={slug} />
+                            <VideoPlayer
+                                id={selectedid}
+                                slug={slug}
+                                version={selectedVersion}
+                            />
                         )) ||
                             (selectedFileType === "image" && (
-                                <ImageViewer id={selectedid} slug={slug} />
+                                <ImageViewer
+                                    id={selectedid}
+                                    slug={slug}
+                                    version={selectedVersion}
+                                />
                             )) ||
                             (selectedFileType === "audio" && (
-                                <AudioPlayer id={selectedid} slug={slug} />
+                                <AudioPlayer
+                                    id={selectedid}
+                                    slug={slug}
+                                    version={selectedVersion}
+                                />
                             )) ||
                             (selectedFileType === "html" && (
-                                <HtmlViewer id={selectedid} slug={slug} />
+                                <HtmlViewer
+                                    id={selectedid}
+                                    slug={slug}
+                                    version={selectedVersion}
+                                />
                             )) ||
                             (selectedFileType === "pdf" && (
-                                <PdfViewer id={selectedid} slug={slug} />
+                                <PdfViewer
+                                    id={selectedid}
+                                    slug={slug}
+                                    version={selectedVersion}
+                                />
                             )) ||
                             (["text", "empty", "txt", "csv", "ini"].includes(
                                 selectedFileType,

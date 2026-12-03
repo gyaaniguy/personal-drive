@@ -1,6 +1,7 @@
-const HtmlViewer = ({ id, slug }) => {
-    let src = "/fetch-file/" + id;
-    src += slug ? "/" + slug : "";
+import { fetchFileUrl } from "@/lib/fetchFileUrl.js";
+
+const HtmlViewer = ({ id, slug, version }) => {
+    const src = fetchFileUrl(id, slug, version);
     return (
         <iframe
             className="h-[90vh] w-[80vw] object-contain"

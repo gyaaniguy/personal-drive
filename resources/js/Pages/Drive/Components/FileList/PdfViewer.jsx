@@ -4,17 +4,17 @@ import "react-pdf/dist/esm/Page/AnnotationLayer.css";
 import "react-pdf/dist/esm/Page/TextLayer.css";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Button from "../Generic/Button.jsx";
+import { fetchFileUrl } from "@/lib/fetchFileUrl.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
     "pdfjs-dist/build/pdf.worker.min.mjs",
     import.meta.url,
 ).toString();
 
-const PdfViewer = ({ id, slug }) => {
+const PdfViewer = ({ id, slug, version }) => {
     const [numPages, setNumPages] = useState(0);
     const [pageNumber, setPageNumber] = useState(1);
-    let src = "/fetch-file/" + id;
-    src += slug ? "/" + slug : "";
+    const src = fetchFileUrl(id, slug, version);
 
     function onDocumentLoadSuccess({ numPages }) {
         setNumPages(numPages);
