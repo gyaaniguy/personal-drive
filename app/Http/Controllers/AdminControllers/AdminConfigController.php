@@ -69,7 +69,7 @@ class AdminConfigController extends Controller
 
     public function twoFactorGetQr(): JsonResponse
     {
-        $twoFactorSecret = $this->twoFactorService->getSecret();
+        $twoFactorSecret = $this->twoFactorService->prepareSecretForQr();
         $qrCodeSvgStr = $this->twoFactorService->generateQr($twoFactorSecret);
         return ResponseHelper::json($qrCodeSvgStr);
     }

@@ -59,6 +59,19 @@ class TwoFactorControllerTest extends BaseFeatureTest
         return $response;
     }
 
+    private function storedTwoFactorSecret(): string
+    {
+        $secret = User::first()->getTwoFactorSecret();
+        $this->assertNotSame('', $secret, 'No two-factor secret was stored for the user');
+
+        return $secret;
+    }
+
+    private function currentCodeForStoredSecret(): string
+    {
+        return app(Google2FA::class)->getCurrentOtp($this->storedTwoFactorSecret());
+    }
+
     private function mockTwoFactor()
     {
         $google2FA = Mockery::mock(Google2FA::class);
@@ -185,6 +198,38 @@ class TwoFactorControllerTest extends BaseFeatureTest
         );
         $response->assertRedirect(route('drive'));
 
+    }
+
+    public function test_qr_code_shows_the_secret_stored_for_the_user(): void
+    {
+        $response = $this->getQrPost();
+
+        $this->assertSame(
+            app(Google2FA::class)->getQRCodeInline(config('app.name'), 'testuser', $this->storedTwoFactorSecret()),
+            $response->json('message')
+        );
+    }
+
+    public function test_two_factor_is_enabled_by_the_code_for_the_scanned_secret(): void
+    {
+        $this->getQrPost();
+
+        $response = $this->postEnableTwoFactor($this->currentCodeForStoredSecret());
+
+        $response->assertSessionHas('status', true);
+        $response->assertSessionHas('message', 'Two Factor Authentication Enabled');
+        $this->assertTrue(User::first()->getTwoFactorStatus());
+    }
+
+    public function test_qr_request_keeps_the_secret_once_two_factor_is_enabled(): void
+    {
+        $this->getQrPost();
+        $this->postEnableTwoFactor($this->currentCodeForStoredSecret());
+        $enabledSecret = $this->storedTwoFactorSecret();
+
+        $this->getQrPost();
+
+        $this->assertSame($enabledSecret, $this->storedTwoFactorSecret());
     }
 
     public function test_four_wrong_codes_then_correct_code_still_succeeds()

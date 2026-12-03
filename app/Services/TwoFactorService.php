@@ -35,6 +35,23 @@ class TwoFactorService
     {
         return $this->totp->generateSecretKey(32);
     }
+    public function prepareSecretForQr(): string
+    {
+        if ($this->isTwoFactorEnabled()) {
+            return $this->getSecret();
+        }
+
+        return $this->storeNewSecret();
+    }
+
+    private function storeNewSecret(): string
+    {
+        $secret = $this->generateTwoFactorSecret();
+        $this->setSecret($secret);
+
+        return $secret;
+    }
+
     public function generateQr(string $secret): string
     {
         return $this->totp->getQRCodeInline(
