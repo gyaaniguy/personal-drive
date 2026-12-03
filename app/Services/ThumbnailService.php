@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Spatie\Image\Enums\ImageDriver;
 use Spatie\Image\Image;
+use Throwable;
 
 class ThumbnailService
 {
@@ -44,10 +45,24 @@ class ThumbnailService
     {
         $this->ensureImageDriverLoaded();
 
-        return $files->reduce(
-            fn(int $count, LocalFile $file) => $count + $this->generateThumbnail($file),
-            0
-        );
+        [$generated, $failed] = $files->partition(fn(LocalFile $file) => $this->generateThumbnailSafely($file));
+        // Flag only what was written, so failed files are retried and never show a stale thumbnail.
+        LocalFile::setHasThumbnail($generated->pluck('id')->all());
+        LocalFile::getByIds($failed->pluck('id')->all())->update(['has_thumbnail' => 0]);
+
+        return $generated->count();
+    }
+
+    /**
+     * One bad file (corrupt video, missing ffmpeg) must not stop the others.
+     */
+    private function generateThumbnailSafely(LocalFile $file): bool
+    {
+        try {
+            return (bool) $this->generateThumbnail($file);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**

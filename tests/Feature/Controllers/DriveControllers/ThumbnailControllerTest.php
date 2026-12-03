@@ -10,6 +10,7 @@ use App\Services\ThumbnailService;
 use App\Services\UploadService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
 use Tests\Feature\BaseFeatureTest;
@@ -221,6 +222,68 @@ class ThumbnailControllerTest extends BaseFeatureTest
         )->assertSessionHas('status', true);
 
         $this->assertFileDoesNotExist($thumbnailPath);
+    }
+
+    public function test_gen_thumbs_skips_a_broken_video_and_flags_only_written_thumbnails()
+    {
+        $this->postUpload([
+            UploadedFile::fake()->createWithContent('broken.mp4', $this->brokenVideoBytes('v1')),
+            UploadedFile::fake()->image('after.png'),
+        ], '');
+        $picId = LocalFile::getByName($this->fileName)->id;
+        $videoId = LocalFile::getByName('broken.mp4')->id;
+        $afterId = LocalFile::getByName('after.png')->id;
+        $this->assertDatabaseHas('local_files', ['id' => $videoId, 'file_type' => 'video']);
+
+        $this->post(
+            '/gen-thumbs', [
+                '_token' => csrf_token(),
+                'ids' => [$picId, $videoId, $afterId],
+            ]
+        )->assertRedirect(route('drive'));
+
+        $thumbnailService = app(ThumbnailService::class);
+        foreach ([$picId, $afterId] as $id) {
+            $this->assertDatabaseHas('local_files', ['id' => $id, 'has_thumbnail' => 1]);
+            $this->assertFileExists($thumbnailService->getFullFileThumbnailPath(LocalFile::getById($id)));
+        }
+        $this->assertDatabaseHas('local_files', ['id' => $videoId, 'has_thumbnail' => 0]);
+    }
+
+    public function test_replace_moves_every_file_when_a_video_thumbnail_fails()
+    {
+        $this->postUpload([
+            UploadedFile::fake()->createWithContent('broken.mp4', $this->brokenVideoBytes('v1')),
+            UploadedFile::fake()->createWithContent('z.txt', 'OLD'),
+        ], '');
+        // The old video had a thumbnail; the new content cannot produce one.
+        $video = LocalFile::getByName('broken.mp4');
+        $video->has_thumbnail = true;
+        $video->save();
+
+        $this->post(route('drive.upload'), [
+            '_token' => csrf_token(),
+            'files' => [
+                UploadedFile::fake()->createWithContent('broken.mp4', $this->brokenVideoBytes('v2')),
+                UploadedFile::fake()->createWithContent('z.txt', 'NEW-CONTENT'),
+            ],
+            'path' => '',
+        ])->assertSessionHas('message', 'Duplicates Detected');
+
+        $this->post(route('drive.abort-replace'), ['_token' => csrf_token(), 'action' => 'overwrite'])
+            ->assertSessionHas('message', 'New files copied: 0. Files overwritten: 2');
+
+        $this->assertSame($this->brokenVideoBytes('v2'), Storage::disk('local')->get(CONTENT_SUBDIR . '/broken.mp4'));
+        $this->assertSame('NEW-CONTENT', Storage::disk('local')->get(CONTENT_SUBDIR . '/z.txt'));
+        $this->assertDatabaseHas('local_files', ['id' => $video->id, 'has_thumbnail' => 0]);
+    }
+
+    /**
+     * An MP4 header (detected as video/mp4) with no playable stream behind it.
+     */
+    private function brokenVideoBytes(string $tail): string
+    {
+        return "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" . str_repeat("\x00", 64) . $tail;
     }
 
     protected function setUp(): void

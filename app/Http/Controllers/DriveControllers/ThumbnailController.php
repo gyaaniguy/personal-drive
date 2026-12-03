@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\DriveControllers;
 
 use App\Http\Requests\DriveRequests\GenThumbnailRequest;
-use App\Models\LocalFile;
 use App\Services\ThumbnailService;
 use App\Traits\FlashMessages;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +24,6 @@ class ThumbnailController extends Controller
         $fileIds = $request->validated('ids');
         $publicPath = $request->validated('path') ?? '';
         $publicPath = preg_replace('#^/drive/?#', '', $publicPath);
-        LocalFile::setHasThumbnail($fileIds);
         $thumbsGenerated = $this->thumbnailService->genThumbnailsForFileIds($fileIds);
         if ($thumbsGenerated === 0) {
             return $this->errorTo('drive', 'No thumbnails generated. No valid files found', ['path' => $publicPath]);
