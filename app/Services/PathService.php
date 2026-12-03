@@ -94,9 +94,10 @@ class PathService
 
     /**
      * Sanitize a client upload path (folder/subfolder/file.txt).
-     * Removes traversal segments (..) while preserving legitimate path structure.
+     * Removes traversal (..) and current-dir (.) segments while preserving legitimate path structure.
      * e.g. "folder/sub/file.txt" → "folder/sub/file.txt"
      * e.g. "../../etc/crontab" → "etc/crontab"
+     * e.g. "./file.txt" → "file.txt" (dropped files arrive this way)
      */
     public function sanitizeUploadPath(string $path): string
     {
@@ -105,7 +106,7 @@ class PathService
         }
 
         $segments = preg_split('#[/\\\\]+#', $path);
-        $safe = array_filter($segments, fn($s) => $s !== '' && $s !== '..');
+        $safe = array_filter($segments, fn($s) => $s !== '' && $s !== '.' && $s !== '..');
 
         return implode(DIRECTORY_SEPARATOR, $safe);
     }

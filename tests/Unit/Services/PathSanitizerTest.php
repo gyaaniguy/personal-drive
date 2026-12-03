@@ -46,6 +46,13 @@ class PathSanitizerTest extends TestCase
         $this->assertSame('folder' . DIRECTORY_SEPARATOR . 'file.txt', $this->pathService->sanitizeUploadPath('folder/../file.txt'));
     }
 
+    public function test_current_dir_segments_stripped(): void
+    {
+        $this->assertSame('file.txt', $this->pathService->sanitizeUploadPath('./file.txt'));
+        $this->assertSame('folder' . DIRECTORY_SEPARATOR . 'file.txt', $this->pathService->sanitizeUploadPath('./folder/./file.txt'));
+        $this->assertSame('.env', $this->pathService->sanitizeUploadPath('./.env'));
+    }
+
     public function test_only_traversal_returns_empty(): void
     {
         $this->assertSame('', $this->pathService->sanitizeUploadPath('../..'));
