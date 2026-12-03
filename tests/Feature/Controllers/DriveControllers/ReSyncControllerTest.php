@@ -101,6 +101,36 @@ class ReSyncControllerTest extends BaseFeatureTest
         ]);
     }
 
+    public function test_resync_skips_dangling_symlink_and_indexes_the_rest(): void
+    {
+        $this->uploadMultipleFiles('', ['bar/1.txt', 'foo/ace.txt']);
+        symlink('/nonexistent-b13-target', Storage::disk('local')->path(CONTENT_SUBDIR) . '/foo/dangling');
+
+        $response = $this->post(route('resync'), ['_token' => csrf_token()]);
+
+        $response->assertSessionHas('status', true);
+        $response->assertSessionHas('message', 'Sync successful. Found : 4 files');
+        $this->assertDatabaseHas('local_files', ['filename' => '1.txt', 'public_path' => 'bar']);
+        $this->assertDatabaseHas('local_files', ['filename' => 'ace.txt', 'public_path' => 'foo']);
+        $this->assertDatabaseMissing('local_files', ['filename' => 'dangling']);
+    }
+
+    public function test_resync_skips_unreadable_file_and_indexes_the_rest(): void
+    {
+        $this->uploadMultipleFiles('', ['bar/1.txt', 'foo/ace.txt']);
+        $secret = Storage::disk('local')->path(CONTENT_SUBDIR) . '/foo/secret';
+        file_put_contents($secret, 'hidden');
+        chmod($secret, 0000);
+
+        $response = $this->post(route('resync'), ['_token' => csrf_token()]);
+
+        $response->assertSessionHas('status', true);
+        $response->assertSessionHas('message', 'Sync successful. Found : 4 files');
+        $this->assertDatabaseHas('local_files', ['filename' => '1.txt', 'public_path' => 'bar']);
+        $this->assertDatabaseHas('local_files', ['filename' => 'ace.txt', 'public_path' => 'foo']);
+        $this->assertDatabaseMissing('local_files', ['filename' => 'secret']);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

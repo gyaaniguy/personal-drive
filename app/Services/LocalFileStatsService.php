@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Exceptions\PersonalDriveExceptions\UploadFileException;
 use App\Models\LocalFile;
+use ErrorException;
 use Exception;
 use FilesystemIterator;
 use Illuminate\Support\LazyCollection;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use RuntimeException;
 use SplFileInfo;
 
 class LocalFileStatsService
@@ -118,7 +120,16 @@ class LocalFileStatsService
         }
         $rootPathLen = $this->pathService->getRootPathLen();
         return $items
-            ->map(fn (SplFileInfo $item) => $this->getFileItemDetails($item, $rootPathLen))
+            ->map(function (SplFileInfo $item) use ($rootPathLen): ?array {
+                // One entry that cannot be stat'ed or read (dangling symlink,
+                // no read permission) is skipped so the rest still gets indexed.
+                try {
+                    return $this->getFileItemDetails($item, $rootPathLen);
+                } catch (RuntimeException | ErrorException) {
+                    return null;
+                }
+            })
+            ->filter()
             ->chunk($batchSize)
             ->sum(fn($chunk) => LocalFile::insertRows($chunk->all()));
     }
