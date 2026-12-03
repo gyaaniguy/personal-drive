@@ -10,6 +10,7 @@ use Exception;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 
@@ -77,13 +78,25 @@ class UploadService
             return false;
         }
         $rootPathLen = $this->pathService->getRootPathLen();
-        foreach ($this->filesystem->allFiles($tempDir) as $file) {
+        foreach ($this->stagedFiles($tempDir) as $file) {
             if (!$this->syncFileToStorage($file, $tempDir, $storageDir, $rootPathLen)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * @return array<SplFileInfo>
+     */
+    private function stagedFiles(string $tempDir): array
+    {
+        // Every staged file is a user upload, so dotfiles and VCS folders (.git, CVS) are replaced too.
+        return iterator_to_array(
+            Finder::create()->files()->ignoreDotFiles(false)->ignoreVCS(false)->in($tempDir)->sortByName(),
+            false
+        );
     }
 
     private function isValidDirectory(string $path = ''): bool
