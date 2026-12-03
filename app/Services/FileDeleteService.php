@@ -113,7 +113,8 @@ class FileDeleteService
             return false;
         }
 
-        return $path === $root || str_starts_with($path, rtrim($root, DS) . DS);
+        // The root itself is never deletable: a row resolving to it would wipe the whole drive.
+        return str_starts_with($path, rtrim($root, DS) . DS);
     }
 
     public function isDeletableFile(LocalFile $file): bool

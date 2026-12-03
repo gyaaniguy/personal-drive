@@ -274,6 +274,31 @@ class FileDeleteServiceTest extends TestCase
         @rmdir($outsideDir);
     }
 
+    public function testDeleteFilesKeepsTheStorageRootWhenADirRowResolvesToIt()
+    {
+        $storageRoot = sys_get_temp_dir() . DS . 'pd-root-' . bin2hex(random_bytes(4));
+        mkdir($storageRoot);
+        file_put_contents($storageRoot . DS . 'keep.txt', 'content');
+
+        $dotRow = LocalFile::factory()->create(
+            [
+            'private_path' => $storageRoot . DS,
+            'filename' => '.',
+            'is_dir' => 1,
+            ]
+        );
+
+        try {
+            $filesDeleted = $this->fileDeleteService->deleteFiles(LocalFile::whereIn('id', [$dotRow->id]), $storageRoot);
+
+            $this->assertCount(0, $filesDeleted['deleted']);
+            $this->assertFileExists($storageRoot . DS . 'keep.txt');
+        } finally {
+            @unlink($storageRoot . DS . 'keep.txt');
+            @rmdir($storageRoot);
+        }
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
