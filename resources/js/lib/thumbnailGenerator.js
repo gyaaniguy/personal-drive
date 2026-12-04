@@ -10,6 +10,18 @@ export function pendingThumbnailIds(files) {
         .map((file) => file.id);
 }
 
+// The browser reports its address percent-encoded ("/drive/My%20Photos"); the
+// server sends folder paths decoded ("/drive/My Photos"). An address with a
+// bare "%" cannot be decoded and is already the path as the server reads it.
+function browserPath() {
+    const pathname = window.location.pathname;
+    try {
+        return decodeURIComponent(pathname);
+    } catch {
+        return pathname;
+    }
+}
+
 /**
  * Ask the server for the missing thumbnails of a folder, one batch per
  * response. `post` is Inertia's router.post.
@@ -20,7 +32,7 @@ export function startThumbnailGeneration(
     {
         post,
         defer = (run) => window.setTimeout(run, 0),
-        currentPath = () => window.location.pathname,
+        currentPath = browserPath,
     },
 ) {
     const postBatch = (ids) => {
