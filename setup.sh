@@ -58,6 +58,10 @@ else
     php artisan key:generate --force
 fi
 
+# Apply pending migrations, so an upgrade works with the existing database
+echo "Running database migrations..."
+php artisan migrate --force
+
 # Set permissions
 echo "Attempting to change ownership to $CURRENT_USER:$WEB_GROUP..."
 if sudo chown -R $CURRENT_USER:$WEB_GROUP storage bootstrap/cache database 2>/dev/null; then

@@ -187,6 +187,11 @@ Clone the repo and run the guided setup script.
 Ensure PHP and the web server allow large uploads.   
 **It is vital that the `storage`, `bootstrap/cache`, and `database` folders are writable for the web server**. The setup script attempts to set these permissions.
 
+### Upgrading
+Your account, shares and settings are kept. Database changes are applied automatically.
+- Docker: `docker compose pull`, then `docker compose up -d`. Keep the `personal-drive-data` volume.
+- Regular installation: `git pull`, then run `./setup.sh` again.
+
 ---
 
 ## Configuration:
