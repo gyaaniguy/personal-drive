@@ -12,6 +12,7 @@ import {
 } from "react";
 import HtmlViewer from "@/Pages/Drive/Components/FileList/HtmlViewer.jsx";
 import AudioPlayer from "@/Pages/Drive/Components/FileList/AudioPlayer.jsx";
+import { DISCARD_CONFIRM } from "@/Pages/Drive/Hooks/useUnsavedChangesGuard.jsx";
 
 const PdfViewer = lazy(() => import("./PdfViewer.jsx"));
 const TxtViewer = lazy(() => import("./TxtViewer.jsx"));
@@ -41,10 +42,7 @@ const MediaViewer = ({
         if (isFocusedRef.current) {
             return true;
         }
-        if (
-            isEditingRef.current &&
-            !confirm("Discard changes? File has been edited.")
-        ) {
+        if (isEditingRef.current && !confirm(DISCARD_CONFIRM)) {
             return true;
         }
         isEditingRef.current = false;

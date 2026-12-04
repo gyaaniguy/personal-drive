@@ -6,8 +6,11 @@ import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { CutFilesProvider } from "./Contexts/CutFilesContext";
+import { installHistoryGuard } from "./lib/historyGuard.js";
 
 const appName = import.meta.env.VITE_APP_NAME || "Laravel";
+
+installHistoryGuard();
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

@@ -6,6 +6,7 @@ import hljs from "highlight.js";
 import { sanitizeHtml } from "../../../../lib/sanitizeHtml.js";
 import { fetchTextContent } from "../../../../lib/fetchTextContent.js";
 import { useLocalStorageBool } from "@/Pages/Drive/Hooks/useLocalStorageBool.jsx";
+import useUnsavedChangesGuard from "@/Pages/Drive/Hooks/useUnsavedChangesGuard.jsx";
 import "highlight.js/styles/github-dark.css"; // Or any other theme you prefer
 
 const TxtViewer = ({
@@ -27,6 +28,8 @@ const TxtViewer = ({
         "txt_edit_hint",
         false,
     );
+
+    useUnsavedChangesGuard(isEditingRef);
 
     const marked = new Marked(
         markedHighlight({
@@ -65,14 +68,14 @@ const TxtViewer = ({
                 content: contentToSave,
             });
             setContent(contentToSave);
-            isEditingRef.current = false;
+            // Text typed while the save was on its way is still unsaved.
+            isEditingRef.current = editedContentRef.current !== contentToSave;
             isFocusedRef.current = false;
             if (textareaRef.current) {
                 textareaRef.current.blur();
             }
             setSavedMessage("Changes saved successfully!");
             setTimeout(() => setSavedMessage(""), 3000);
-            appendParamsToTxtFileUrl("/fetch-file/" + previewFile.id);
         } catch (err) {
             console.error("Error saving file:", err);
             setSavedMessage(
