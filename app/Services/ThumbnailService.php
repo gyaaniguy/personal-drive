@@ -19,6 +19,8 @@ class ThumbnailService
 {
     private const IMAGE_SIZE = 210;
     private const IMAGE_EXT = '.jpeg';
+    private const BYTES_PER_PIXEL = 4;
+    private const DECODE_OVERHEAD = 1.05;
     private const VIDEO_TYPE = 'video';
     private const IMAGE_TYPE = 'image';
     protected FileOperationsService $fileOperationsService;
@@ -141,6 +143,10 @@ class ThumbnailService
 
     protected function resizeImage(string $privateFilePath, string $fullFileThumbnailPath): bool
     {
+        if (!$this->bitmapFitsInMemory($privateFilePath)) {
+            return false;
+        }
+
         try {
             Image::useImageDriver(ImageDriver::Gd)->loadFile($privateFilePath)
                 ->width(self::IMAGE_SIZE)
@@ -151,6 +157,46 @@ class ThumbnailService
         }
 
         return true;
+    }
+
+    /**
+     * Running out of memory while decoding is a fatal error, not an exception:
+     * it would end the request and lose the whole batch.
+     */
+    private function bitmapFitsInMemory(string $imagePath): bool
+    {
+        $memoryLimit = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($memoryLimit <= 0 || !$this->gdUsesPhpMemory()) {
+            return true;
+        }
+        $dimensions = @getimagesize($imagePath);
+        if ($dimensions === false) {
+            return true;
+        }
+        $bitmapBytes = $dimensions[0] * $dimensions[1] * self::BYTES_PER_PIXEL;
+        // Turning the photo upright keeps the decoded and the turned bitmap at once.
+        $bitmaps = $this->isStoredRotated($imagePath) ? 2 : 1;
+        $neededBytes = (int) ($bitmapBytes * $bitmaps * self::DECODE_OVERHEAD) + (int) filesize($imagePath);
+
+        return memory_get_usage(true) + $neededBytes <= $memoryLimit;
+    }
+
+    /**
+     * PHP's bundled GD allocates from PHP's memory; a system libgd does not count against memory_limit.
+     */
+    protected function gdUsesPhpMemory(): bool
+    {
+        return (bool) GD_BUNDLED;
+    }
+
+    private function isStoredRotated(string $imagePath): bool
+    {
+        if (!function_exists('exif_read_data')) {
+            return false;
+        }
+        $exif = @exif_read_data($imagePath);
+
+        return is_array($exif) && (int) ($exif['Orientation'] ?? 1) > 2;
     }
 
     protected function handleImage(LocalFile $file): bool
