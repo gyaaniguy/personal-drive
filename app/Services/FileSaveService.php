@@ -9,6 +9,10 @@ use SplFileInfo;
 
 class FileSaveService
 {
+    private const UTF8_BOM = "\xEF\xBB\xBF";
+
+    private const READ_CHUNK_BYTES = 1048576;
+
     public function __construct(
         private LocalFileStatsService $localFileStatsService,
         private PathService $pathService,
@@ -40,6 +44,24 @@ class FileSaveService
         }
 
         try {
+            // The editor gets the file decoded as UTF-8: any other encoding
+            // reaches it as U+FFFD, and saving that would destroy the file.
+            if (!$this->isValidUtf8File($privatePathFile)) {
+                return [
+                    'success' => false,
+                    'message' => 'File is not UTF-8 encoded and cannot be edited here',
+                    'code' => 422,
+                ];
+            }
+
+            // Browsers drop a leading BOM while decoding, so put it back.
+            if (
+                file_get_contents($privatePathFile, false, null, 0, 3) === self::UTF8_BOM
+                && !str_starts_with($content, self::UTF8_BOM)
+            ) {
+                $content = self::UTF8_BOM . $content;
+            }
+
             if (file_put_contents($privatePathFile, $content, LOCK_EX) === false) {
                 return ['success' => false, 'message' => 'Could not save file', 'code' => 422];
             }
@@ -52,6 +74,48 @@ class FileSaveService
 
             return ['success' => false, 'message' => 'Could not save file', 'code' => 422];
         }
+    }
+
+    private function isValidUtf8File(string $path): bool
+    {
+        $handle = fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+
+        try {
+            $pending = '';
+            while (!feof($handle)) {
+                $chunk = fread($handle, self::READ_CHUNK_BYTES);
+                if ($chunk === false) {
+                    return false;
+                }
+                $pending = $this->invalidUtf8Tail($pending . $chunk);
+                if ($pending === null) {
+                    return false;
+                }
+            }
+
+            return $pending === '';
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Returns the bytes of a character cut off at the end of the buffer
+     * ('' when it ends on a character boundary), or null when the buffer is
+     * not valid UTF-8.
+     */
+    private function invalidUtf8Tail(string $buffer): ?string
+    {
+        for ($tail = 0; $tail <= min(3, strlen($buffer)); $tail++) {
+            if (mb_check_encoding(substr($buffer, 0, strlen($buffer) - $tail), 'UTF-8')) {
+                return substr($buffer, strlen($buffer) - $tail);
+            }
+        }
+
+        return null;
     }
 
     public function createItem(string $itemName, string $publicPath, bool $isFile): array
