@@ -54,7 +54,7 @@ class DownloadService
     }
 
     /**
-     * Listed before anything is sent, so a missing file still gets an error response.
+     * Listed before anything is sent, so a missing selected file still gets an error response.
      * A repeated entry name keeps the last file, as ZipArchive did.
      *
      * @return array<array-key, string> entry name => file path
@@ -74,7 +74,8 @@ class DownloadService
             if (is_dir($pathName)) {
                 $iterator = new RecursiveIteratorIterator(
                     new RecursiveDirectoryIterator($pathName),
-                    RecursiveIteratorIterator::SELF_FIRST
+                    RecursiveIteratorIterator::SELF_FIRST,
+                    RecursiveIteratorIterator::CATCH_GET_CHILD
                 );
 
                 foreach ($iterator as $file) {
@@ -82,9 +83,11 @@ class DownloadService
                         continue;
                     }
 
+                    // One entry that cannot be read (dangling symlink, no read
+                    // permission) is left out so the rest of the folder still downloads.
                     $filePath = $file->getRealPath();
                     if ($filePath === false || !is_readable($filePath)) {
-                        throw FetchFileException::notFoundDownload();
+                        continue;
                     }
 
                     $relativePath = $localFile->filename . '/' . $iterator->getSubPathname();
