@@ -78,7 +78,7 @@ class FileOperationsService
             }
 
             $adapter = new LocalFilesystemAdapter($this->basePath);
-            $this->filesystem = new Filesystem($adapter);
+            $this->filesystem = new Filesystem($adapter, pathNormalizer: new StoragePathNormalizer());
             return true;
         }
 

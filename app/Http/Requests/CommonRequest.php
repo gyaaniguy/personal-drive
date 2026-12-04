@@ -8,10 +8,10 @@ use Illuminate\Validation\Rules\Password;
 class CommonRequest extends FormRequest
 {
     // Block filesystem dangerous chars and control characters
-    public const SAFE_CHARS_REGEX = '/^[^\x00-\x1f\x7f-\x9f<>\"|?*\x{200B}\x{200C}\x{200D}]+$/u';
+    public const SAFE_CHARS_REGEX = '/^[^\x00-\x1f\x7f-\x9f<>\"|?*\x{200B}]+$/u';
     // A path names folders that already exist. Folder upload and ReSync bring in
     // names with < > " | ? *, which Linux and macOS allow, so a path must accept them.
-    public const PATH_SAFE_CHARS_REGEX = '/^[^\x00-\x1f\x7f-\x9f\x{200B}\x{200C}\x{200D}]+$/u';
+    public const PATH_SAFE_CHARS_REGEX = '/^[^\x00-\x1f\x7f-\x9f\x{200B}]+$/u';
     // Prevent just . or space
     public const DOTS_OR_SPACES_REGEX = '/^[\/\. ]+$/u';
     // Prevent directory traversal (`..` as a segment or the whole name)
