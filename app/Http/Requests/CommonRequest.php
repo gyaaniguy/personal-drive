@@ -9,6 +9,9 @@ class CommonRequest extends FormRequest
 {
     // Block filesystem dangerous chars and control characters
     public const SAFE_CHARS_REGEX = '/^[^\x00-\x1f\x7f-\x9f<>\"|?*\x{200B}\x{200C}\x{200D}]+$/u';
+    // A path names folders that already exist. Folder upload and ReSync bring in
+    // names with < > " | ? *, which Linux and macOS allow, so a path must accept them.
+    public const PATH_SAFE_CHARS_REGEX = '/^[^\x00-\x1f\x7f-\x9f\x{200B}\x{200C}\x{200D}]+$/u';
     // Prevent just . or space
     public const DOTS_OR_SPACES_REGEX = '/^[\/\. ]+$/u';
     // Prevent directory traversal (`..` as a segment or the whole name)
@@ -21,17 +24,14 @@ class CommonRequest extends FormRequest
         ];
     }
 
-    public static function baseNameRule(bool $allowSlash = false): array
+    public static function baseNameRule(): array
     {
-        $rules = [
+        return [
             'string',
             'regex:' . self::SAFE_CHARS_REGEX,
             'not_regex:' . self::TRAVERSAL_REGEX,
+            'not_regex:' . self::DOTS_OR_SPACES_REGEX,
         ];
-        if (!$allowSlash) {
-            $rules[] = 'not_regex:' . self::DOTS_OR_SPACES_REGEX;
-        }
-        return $rules;
     }
 
 
@@ -66,11 +66,18 @@ class CommonRequest extends FormRequest
 
     public static function pathRules(bool $allowSlash = false): array
     {
-        return [
+        $rules = [
             'nullable',
-            ...self::baseNameRule($allowSlash),
-            'max:512',
+            'string',
+            'regex:' . self::PATH_SAFE_CHARS_REGEX,
+            'not_regex:' . self::TRAVERSAL_REGEX,
         ];
+        if (!$allowSlash) {
+            $rules[] = 'not_regex:' . self::DOTS_OR_SPACES_REGEX;
+        }
+        $rules[] = 'max:512';
+
+        return $rules;
     }
 
 

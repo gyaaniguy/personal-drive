@@ -50,8 +50,11 @@ class CommonRequestTest extends TestCase
         $validator = Validator::make(['path' => null], ['path' => $rules]);
         $this->assertTrue($validator->passes(), 'A null path should pass validation as it is nullable.');
 
-        $validator = Validator::make(['path' => 'invalid|path'], ['path' => $rules]);
-        $this->assertFalse($validator->passes(), 'A path with invalid characters should fail validation.');
+        $validator = Validator::make(['path' => 'AC|DC'], ['path' => $rules]);
+        $this->assertTrue($validator->passes(), 'A folder name with | is legal on Linux and macOS and should pass.');
+
+        $validator = Validator::make(['path' => "bad\x01path"], ['path' => $rules]);
+        $this->assertFalse($validator->passes(), 'A path with control characters should fail validation.');
 
         $validator = Validator::make(['path' => '/var/www/../naughty'], ['path' => $rules]);
         $this->assertFalse($validator->passes(), 'A path with invalid characters should fail validation.');
@@ -66,11 +69,11 @@ class CommonRequestTest extends TestCase
         $validator = Validator::make(['path' => '..\\invalid\\path'], ['path' => $rules]);
         $this->assertFalse($validator->passes(), 'Backslash directory traversal should fail.');
 
-        $validator = Validator::make(['path' => 'invalid*path'], ['path' => $rules]);
-        $this->assertFalse($validator->passes(), 'Invalid character * should fail.');
+        $validator = Validator::make(['path' => '5* photos'], ['path' => $rules]);
+        $this->assertTrue($validator->passes(), 'A folder name with * should pass.');
 
-        $validator = Validator::make(['path' => 'valid/path?with/invalid'], ['path' => $rules]);
-        $this->assertFalse($validator->passes(), 'Path with ? should fail.');
+        $validator = Validator::make(['path' => 'docs/Why?/My "Best" <Pics>'], ['path' => $rules]);
+        $this->assertTrue($validator->passes(), 'Folder names with ? " < > should pass.');
 
         $validator = Validator::make(['path' => '/'], ['path' => $rules]);
         $this->assertFalse($validator->passes(), 'Root path should pass.');

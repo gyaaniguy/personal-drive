@@ -172,7 +172,7 @@ class UploadService
     /**
      * Shared web/API entry: resolves paths, uploads, refreshes the index.
      *
-     * @return array{successful: int, duplicates: int, conflicts: array<string>, publicPath: string}
+     * @return array{successful: int, duplicates: int, conflicts: array<string>, unsupported: array<string>, failed: array<string, string>, publicPath: string}
      */
     public function upload(array $files, string $publicPath, bool $useTempForConflicts, bool $swallowErrors, bool $overwrite): array
     {
@@ -235,18 +235,52 @@ class UploadService
     }
 
     /**
-     * @return array{successful: int, duplicates: int, conflicts: array<string>}
+     * Names the files that were skipped because the drive does not accept their names.
+     *
+     * @param array<string> $unsupported
      */
-    public function processFileUpload(array $files, string $privatePath, string $publicPath, bool $useTempForConflicts = false, bool $swallowErrors = false, bool $overwrite = true): array
+    public function unsupportedNamesMessage(array $unsupported): string
     {
-        $conflicts = [];
+        if (!$unsupported) {
+            return '';
+        }
+
+        return ' (Skipped unsupported names: ' . $this->summarizeConflicts($unsupported)
+            . $this->conflictRemainder($unsupported) . ')';
+    }
+
+    /**
+     * Names the files that could not be saved, with the reason the first one failed.
+     *
+     * @param array<string, string> $failed file name => reason
+     */
+    public function failedFilesMessage(array $failed): string
+    {
+        if (!$failed) {
+            return '';
+        }
+        $names = array_map('strval', array_keys($failed));
+
+        return ' (Not uploaded: ' . $this->summarizeConflicts($names)
+            . $this->conflictRemainder($names) . '. ' . reset($failed) . ')';
+    }
+
+    /**
+     * One file that cannot be saved does not stop the others; it is reported in 'failed'.
+     *
+     * @return array{successful: int, duplicates: int, conflicts: array<string>, unsupported: array<string>, failed: array<string, string>}
+     */
+    public function processFileUpload(array $files, string $privatePath, string $publicPath, bool $useTempForConflicts = false, bool $overwrite = true): array
+    {
+        $conflicts = $unsupported = $failed = [];
         $successful = $duplicates = 0;
         $tempReady = $useTempForConflicts ? $this->setTempStorageDirAbs() : '';
 
         foreach ($files as $file) {
             $result = $this->processSingleFile($file, $privatePath, $publicPath, $tempReady, $swallowErrors, $overwrite);
 
-            if ($result === 'skip') {
+            if ($result === 'unsupported') {
+                $unsupported[] = $file->getClientOriginalName();
                 continue;
             }
             if ($result === 'conflict') {
@@ -260,11 +294,17 @@ class UploadService
             $successful++;
         }
 
-        return ['successful' => $successful, 'duplicates' => $duplicates, 'conflicts' => $conflicts];
+        return [
+            'successful' => $successful,
+            'duplicates' => $duplicates,
+            'conflicts' => $conflicts,
+            'unsupported' => $unsupported,
+            'failed' => $failed,
+        ];
     }
 
     /**
-     * @return string 'ok'|'skip'|'conflict'|'duplicate'
+     * @return string 'ok'|'unsupported'|'conflict'|'duplicate'
      */
     private function processSingleFile(mixed $file, string $privatePath, string $publicPath, string $tempReady, bool $swallowErrors, bool $overwrite = true): string
     {
@@ -272,7 +312,7 @@ class UploadService
         $sanitizedName = $this->pathService->sanitizeFileName($file->getClientOriginalName());
 
         if ($sanitizedPath === '' || $sanitizedName === '') {
-            return 'skip';
+            return 'unsupported';
         }
 
         $relativeBasePath = $this->pathService->getPlusContentRoot($publicPath);

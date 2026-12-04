@@ -28,8 +28,9 @@ class UploadController extends Controller
     {
         $files = $request->validated('files');
         $expectedCount = max((int) $request->validated('fileCount'), count($files));
-        $result = $this->uploadService->upload($files, $request->validated('path') ?? '', useTempForConflicts: true, swallowErrors: false, overwrite: true);
-        $conflictsMessage = $this->uploadService->conflictsMessage($result['conflicts']);
+        $result = $this->uploadService->upload($files, $request->validated('path') ?? '', useTempForConflicts: true, overwrite: true);
+        $conflictsMessage = $this->uploadService->conflictsMessage($result['conflicts'])
+            . $this->uploadService->unsupportedNamesMessage($result['unsupported']);
 
         if ($result['duplicates'] > 0) {
             session([

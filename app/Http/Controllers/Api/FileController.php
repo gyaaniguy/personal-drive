@@ -99,6 +99,7 @@ class FileController extends Controller
             $message .= ' (Skipped ' . $result['duplicates'] . ' existing; send overwrite=1 to replace)';
         }
         $message .= $this->uploadService->conflictsMessage($result['conflicts']);
+        $message .= $this->uploadService->unsupportedNamesMessage($result['unsupported']);
 
         return response()->json([
             'message' => $message,
