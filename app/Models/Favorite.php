@@ -42,9 +42,10 @@ class Favorite extends Model
 
     public static function restorePaths(Collection $snapshot): void
     {
-        $files = LocalFile::keyedByPath();
+        // One lookup per favorite: loading the whole index to match against
+        // exhausts the memory limit on large drives.
         foreach ($snapshot as $fav) {
-            $file = $files->get($fav->public_path . "\0" . $fav->filename);
+            $file = LocalFile::getByPathAndName($fav->public_path, $fav->filename);
             if ($file) {
                 static::create([
                     'user_id' => $fav->user_id,
