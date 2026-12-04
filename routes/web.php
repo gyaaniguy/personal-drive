@@ -98,7 +98,7 @@ Route::post('/download-files', [DriveControllers\DownloadController::class, 'ind
 Route::get('/fetch-file/{id}/{slug?}', [DriveControllers\FileFetchController::class, 'index'])
     ->middleware([HandleAuthOrGuestMiddleware::class, 'throttle:guest'])->name('drive.fetch-file');
 Route::get('/fetch-thumb/{id}/{slug?}', [DriveControllers\FileFetchController::class, 'getThumb'])
-    ->middleware([HandleAuthOrGuestMiddleware::class, 'throttle:guest'])
+    ->middleware([HandleAuthOrGuestMiddleware::class, 'throttle:guest-thumb'])
     ->name('drive.get-thumb');
 
 // shared guest routes

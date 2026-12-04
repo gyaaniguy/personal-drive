@@ -3,6 +3,10 @@ import { DownloadIcon } from "lucide-react";
 import Button from "./Generic/Button.jsx";
 import NProgress from "nprogress";
 import { parseDownloadFilename } from "../../../lib/parseDownloadFilename.js";
+import {
+    isFileDownload,
+    downloadFailureMessage,
+} from "../../../lib/downloadResponse.js";
 
 const DownloadButton = ({
     setSelectedFiles,
@@ -63,21 +67,12 @@ const DownloadButton = ({
             });
 
             setStatusMessage("");
-            const contentType = response.headers["content-type"];
 
-            if (contentType === "application/json") {
-                const jsonResponse = JSON.parse(await response.data.text());
-
-                if (!jsonResponse.status && !jsonResponse.message) {
-                    generateAndClickDownloadLink(response);
-                }
-
-                if (!jsonResponse.status && jsonResponse.message) {
-                    setAlertStatus(jsonResponse.status);
-                    setStatusMessage("Download failed " + jsonResponse.message);
-                }
-            } else {
+            if (isFileDownload(response.headers)) {
                 generateAndClickDownloadLink(response);
+            } else {
+                setAlertStatus(false);
+                setStatusMessage(await downloadFailureMessage(response));
             }
         } catch {
             setAlertStatus(false);

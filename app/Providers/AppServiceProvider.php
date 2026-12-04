@@ -127,6 +127,25 @@ class AppServiceProvider extends ServiceProvider
             }
         );
         RateLimiter::for(
+            'guest-thumb',
+            function (Request $request) {
+                if ($request->user()) {
+                    return Limit::none();
+                }
+
+                // An album view loads one thumbnail per photo. They are small,
+                // so they get their own budget and do not use up the 'guest'
+                // one for previews and downloads.
+                return Limit::perMinute(600)
+                    ->by($request->ip())
+                    ->response(
+                        function () {
+                            throw ThrottleException::tooMany();
+                        }
+                    );
+            }
+        );
+        RateLimiter::for(
             'api',
             function (Request $request) {
                 return Limit::perMinute(100)
