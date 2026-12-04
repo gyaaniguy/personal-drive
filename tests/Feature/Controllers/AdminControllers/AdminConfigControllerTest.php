@@ -118,7 +118,7 @@ class AdminConfigControllerTest extends BaseFeatureTest
     {
         $response = $this->setStoragePath($this->newStoragePath);
         $response->assertSessionHas('status', true);
-        $response->assertRedirect(route('drive'));
+        $response->assertRedirect(route('admin-config'));
         $this->assertEquals($this->getFakeLocalStoragePath($this->newStoragePath), Setting::getStoragePath());
         $this->assertSessionHas($response, 'Storage path updated successfully');
     }

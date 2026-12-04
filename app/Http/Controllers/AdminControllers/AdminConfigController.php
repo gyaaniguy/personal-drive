@@ -63,7 +63,7 @@ class AdminConfigController extends Controller
         );
 
         return $result['status']
-            ? $this->successTo('drive', $result['message'])
+            ? $this->successTo('admin-config', $result['message'])
             : $this->error($result['message']);
     }
 
