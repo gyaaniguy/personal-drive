@@ -27,6 +27,7 @@ import CutButton from "./CutButton.jsx";
 import PasteButton from "./PasteButton.jsx";
 import { CutFilesContext } from "../../../Contexts/CutFilesContext.jsx";
 import GoToFolder from "@/Pages/Drive/Components/GoToFolder.jsx";
+import { encodePath } from "@/lib/encodePath.js";
 
 const FileBrowserSection = memo(
     ({ files, path, token, isAdmin, slug, folderExists, favorites = [] }) => {
@@ -184,7 +185,9 @@ const FileBrowserSection = memo(
                 sessionStorage.setItem("favorite-file-id", localFile.id);
             }
 
-            router.visit(favoritePath ? `/drive/${favoritePath}` : "/drive");
+            router.visit(
+                favoritePath ? `/drive/${encodePath(favoritePath)}` : "/drive",
+            );
         };
 
         const navigate = useNavigate();

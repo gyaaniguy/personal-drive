@@ -7,6 +7,7 @@ import DownloadButton from "@/Pages/Drive/Components/DownloadButton.jsx";
 import ShowShareModalButton from "@/Pages/Drive/Components/Shares/ShowShareModalButton.jsx";
 import RenameModalButton from "@/Pages/Drive/Components/Shares/RenameModalButton.jsx";
 import { fetchThumbUrl } from "@/lib/fetchFileUrl.js";
+import { encodePath } from "@/lib/encodePath.js";
 
 const FileTileViewCard = React.memo(function FileTileViewCard({
     file,
@@ -87,14 +88,14 @@ const FileTileViewCard = React.memo(function FileTileViewCard({
                         </div>
                     ) : (
                         <Link
-                            href={
+                            href={encodePath(
                                 (isSearch
                                     ? "/drive/" +
                                       (file.public_path
                                           ? file.public_path + "/"
                                           : "")
-                                    : path + "/") + file.filename
-                            }
+                                    : path + "/") + file.filename,
+                            )}
                             className="flex items-center justify-center w-full h-full transition-transform duration-200"
                             preserveScroll
                         >

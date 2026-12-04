@@ -1,6 +1,7 @@
 import FileListRow from "./FileListRow.jsx";
 import { Link } from "@inertiajs/react";
 import SortIcon from "../../Svgs/SortIcon.jsx";
+import { encodePath } from "@/lib/encodePath.js";
 
 const ListView = ({
     filesCopy,
@@ -98,9 +99,11 @@ const ListView = ({
                                     title="Go Up"
                                     href={
                                         path
-                                            ? path.substring(
-                                                  0,
-                                                  path.lastIndexOf("/"),
+                                            ? encodePath(
+                                                  path.substring(
+                                                      0,
+                                                      path.lastIndexOf("/"),
+                                                  ),
                                               )
                                             : `/drive`
                                     }
