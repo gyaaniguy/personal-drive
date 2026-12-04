@@ -1,7 +1,19 @@
 import { useState } from "react";
+import { usePage } from "@inertiajs/react";
+
+// On the results page the query lives in the URL (GET /search-files?query=…).
+// Each search remounts this component, so seed the box from that query.
+function queryFromUrl(url) {
+    const [path, search = ""] = url.split("?");
+    if (path !== "/search-files") {
+        return "";
+    }
+    return new URLSearchParams(search).get("query") ?? "";
+}
 
 export default function SearchBar({ handleSearch }) {
-    const [searchValue, setSearchValue] = useState("");
+    const { url } = usePage();
+    const [searchValue, setSearchValue] = useState(() => queryFromUrl(url));
     const clearSearch = () => {
         setSearchValue("");
     };
