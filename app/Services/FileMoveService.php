@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Exceptions\PersonalDriveExceptions\FileMoveException;
 use App\Models\LocalFile;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class FileMoveService
 {
@@ -116,19 +118,46 @@ class FileMoveService
         $oldPrivPrefix = $storageContent . DS . $oldDirPublicPathName;
         $newPrivPrefix = $storageContent . DS . $newDirPublicPathName;
 
-        // ponytail: rewrites each descendant row in a loop; fine for normal trees, batch if a move ever spans huge subtrees
-        $children = LocalFile::getByPublicPathLikeSearch($oldDirPublicPathName)->get();
-        foreach ($children as $child) {
-            $child->update([
-                'public_path' => $newDirPublicPathName . substr($child->public_path, strlen($oldDirPublicPathName)),
-                'private_path' => $newPrivPrefix . substr($child->private_path, strlen($oldPrivPrefix)),
-            ]);
-        }
+        try {
+            DB::transaction(function () use (
+                $localFile,
+                $desPublicPath,
+                $oldDirPublicPathName,
+                $newDirPublicPathName,
+                $oldPrivPrefix,
+                $newPrivPrefix
+            ) {
+                // Keyset paging: a huge subtree must not sit in memory at once, and each chunk
+                // rewrites public_path, the column the query filters on.
+                LocalFile::getByPublicPathLikeSearch($oldDirPublicPathName)->chunkById(
+                    500,
+                    function ($children) use (
+                        $oldDirPublicPathName,
+                        $newDirPublicPathName,
+                        $oldPrivPrefix,
+                        $newPrivPrefix
+                    ) {
+                        foreach ($children as $child) {
+                            $child->update([
+                                'public_path' => $newDirPublicPathName
+                                    . substr($child->public_path, strlen($oldDirPublicPathName)),
+                                'private_path' => $newPrivPrefix
+                                    . substr($child->private_path, strlen($oldPrivPrefix)),
+                            ]);
+                        }
+                    }
+                );
 
-        $localFile->update([
-            'public_path' => $desPublicPath,
-            'private_path' => $this->destPrivateDir($desPublicPath),
-        ]);
+                $localFile->update([
+                    'public_path' => $desPublicPath,
+                    'private_path' => $this->destPrivateDir($desPublicPath),
+                ]);
+            });
+        } catch (Throwable $e) {
+            // The index rolled back: put the folder back so disk and index still agree.
+            $this->fileOperationsService->move($itemPublicDestPathName, $itemPathName);
+            throw $e;
+        }
         return true;
     }
 
