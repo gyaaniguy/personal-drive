@@ -141,14 +141,31 @@ const useUploadQueue = () => {
         return () => window.removeEventListener("storage", sync);
     }, []);
 
-    // Keep an in-flight upload alive: a navigation (GET visit) would abort it,
-    // so block it unless the user confirms leaving. Programmatic POSTs pass.
+    // Cancels this tab's uploads: the request in flight is aborted and the
+    // queued ones never start.
+    const cancelOwnUploads = () => {
+        queueRef.current
+            .filter((item) => item.owner === TAB_ID)
+            .forEach((item) => {
+                cancelledIdsRef.current.add(item.id);
+                cancelTokensRef.current.get(item.id)?.cancel();
+            });
+    };
+
+    // Keep an in-flight upload attached to this page: ask before a visit that
+    // would replace the page, and cancel the upload when the user leaves.
     useEffect(() => {
+        const confirmLeave = () => {
+            const leaves = window.confirm(UPLOAD_LEAVE_CONFIRM);
+            if (leaves) cancelOwnUploads();
+            return leaves;
+        };
+
         return router.on("before", (event) =>
             shouldBlockVisit({
                 uploadActive: activeRef.current,
-                method: event.detail.visit.method,
-                confirmLeave: () => window.confirm(UPLOAD_LEAVE_CONFIRM),
+                visit: event.detail.visit,
+                confirmLeave,
             })
                 ? false
                 : undefined,

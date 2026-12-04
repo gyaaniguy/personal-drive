@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { router } from "@inertiajs/react";
+import { router, usePage } from "@inertiajs/react";
 import CreateItemModal from "./CreateFolderModal.jsx";
 import useThumbnailGenerator from "@/Pages/Drive/Hooks/useThumbnailGenerator.jsx";
 import { UploadCloudIcon } from "lucide-react";
@@ -10,11 +10,10 @@ import ReplaceAbortModal from "@/Pages/Drive/Components/ReplaceAbortModal.jsx";
 import PasswordProtectedUploadModal from "@/Pages/Drive/Components/PasswordProtectedUploadModal.jsx";
 import UploadQueueDialog from "@/Pages/Drive/Components/UploadQueueDialog.jsx";
 import useUploadQueue from "@/Pages/Drive/Hooks/useUploadQueue.jsx";
+import useIsMounted from "@/Pages/Drive/Hooks/useIsMounted.jsx";
 import DropdownMenu from "@/Pages/Drive/Components/Generic/DropdownMenu.jsx";
-import {
-    shouldReleaseUploadLock,
-    uploadFinishMessage,
-} from "@/lib/uploadStatus.js";
+import { shouldReleaseUploadLock } from "@/lib/uploadStatus.js";
+import { sendUpload } from "@/lib/uploadRequest.js";
 
 const menuItemClass =
     "block w-full rounded px-1 py-2 text-left text-sm hover:bg-gray-600 active:bg-gray-800";
@@ -24,6 +23,8 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
         useState(false);
     const [uploadedFiles, setUploadedFiles] = useState([]);
     const uploadQueue = useUploadQueue();
+    const page = usePage();
+    const isMounted = useIsMounted();
 
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
@@ -39,10 +40,28 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isPwUploadModalOpen, setIsPwUploadModalOpen] = useState(false);
     const isFile = useRef(false);
-    const replacePromptRef = useRef(false);
 
-    function uploadFiles(selectedFileForUpload, onProgress, onCancelToken) {
-        setStatusMessage("Uploading...");
+    // Shows how the upload went and refreshes the folder. Returns true when the
+    // replace/abort modal now owns the upload lock.
+    function showUploadResult(result, uploaded) {
+        resetFileFolderInput();
+        setStatusMessage(result.message, result.status);
+
+        if (result.cancelled) return false;
+
+        router.reload({
+            only: ["files", "flash"],
+            onSuccess: () => setUploadedFiles(uploaded),
+        });
+
+        if (result.replaceAbort) {
+            setIsReplaceAbortModalOpen(true);
+        }
+
+        return result.replaceAbort;
+    }
+
+    function uploadForm(selectedFileForUpload) {
         const formData = new FormData();
 
         selectedFileForUpload.forEach((file) => {
@@ -55,46 +74,36 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
         formData.append("path", path);
         formData.append("fileCount", selectedFileForUpload.length);
 
-        router.post("/upload", formData, {
-            only: ["files", "flash"],
-            onProgress,
-            onCancelToken,
-            onCancel: () => {
-                uploadQueue.finish();
-            },
-            onSuccess: (page) => {
-                setUploadedFiles(selectedFileForUpload);
+        return formData;
+    }
 
-                if (page.props.flash?.more_info?.replaceAbort) {
-                    replacePromptRef.current = true;
-                    setIsReplaceAbortModalOpen(true);
-                    return;
-                }
+    async function uploadFiles(
+        selectedFileForUpload,
+        onProgress,
+        onCancelToken,
+    ) {
+        const abortController = new AbortController();
+        let replacePending = false;
 
-                uploadQueue.finish();
-            },
-            onError: (error) => {
-                if (error.response?.status === 413) {
-                    setStatusMessage(
-                        "File too large for server to handle. Please upload a smaller file.",
-                    );
-                }
+        try {
+            setStatusMessage("Uploading...");
+            onCancelToken({ cancel: () => abortController.abort() });
 
+            const result = await sendUpload(uploadForm(selectedFileForUpload), {
+                page,
+                signal: abortController.signal,
+                onProgress,
+            });
+            // A page that is gone (browser back) can show neither the result
+            // nor the replace/abort modal.
+            replacePending =
+                isMounted.current &&
+                showUploadResult(result, selectedFileForUpload);
+        } finally {
+            if (shouldReleaseUploadLock({ replacePending })) {
                 uploadQueue.finish();
-            },
-            onFinish: (visit) => {
-                setStatusMessage(uploadFinishMessage(visit));
-                resetFileFolderInput();
-                if (
-                    shouldReleaseUploadLock({
-                        replacePending: replacePromptRef.current,
-                    })
-                ) {
-                    uploadQueue.finish();
-                }
-                replacePromptRef.current = false;
-            },
-        });
+            }
+        }
     }
 
     const handleUploadButton = async (event) => {
