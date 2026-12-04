@@ -11,12 +11,6 @@ class OptionalAuth
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!config('app.disable_auth') && Session::has('system_auth')) {
-            auth()->logout();
-            Session::forget('system_auth');
-            return $next($request);
-        }
-
         if (config('app.disable_auth') && !auth()->check()) {
             $systemUser = User::where('is_admin', true)->first();
             if ($systemUser) {

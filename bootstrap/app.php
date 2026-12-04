@@ -5,6 +5,7 @@ use App\Exceptions\PersonalDriveExceptions\PersonalDriveException;
 use App\Exceptions\PersonalDriveExceptions\ThrottleException;
 use App\Exceptions\PersonalDriveExceptions\ThumbnailException;
 use App\Http\Middleware\CheckSetup;
+use App\Http\Middleware\EndNoAuthSession;
 use App\Http\Middleware\HandleInertiaMiddleware;
 use App\Http\Middleware\OptionalAuth;
 use Illuminate\Auth\AuthenticationException;
@@ -54,12 +55,17 @@ return Application::configure(basePath: dirname(__DIR__))
             OptionalAuth::class,
             Authenticate::class,
         ]);
-        $middleware->api(prepend: [
+        // EndNoAuthSession runs on every web and api route, so a no-auth-mode
+        // session cannot outlive DISABLE_AUTH on routes that skip OptionalAuth.
+        $middleware->api(append: [
+            EndNoAuthSession::class,
+        ], prepend: [
             \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
         ]);
         $middleware->web(append: [
             HandleInertiaMiddleware::class,
             AddLinkHeadersForPreloadedAssets::class,
+            EndNoAuthSession::class,
         ], prepend: [
             CheckSetup::class,
         ]);
