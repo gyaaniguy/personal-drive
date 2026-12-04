@@ -23,7 +23,7 @@ class SetupControllerTest extends BaseFeatureTest
     {
         $this->makeUserUsingSetup();
         $response = $this->setupStoragePathPost('/tmp/path');
-        $response->assertRedirect(route('drive'));
+        $response->assertRedirect(route('admin-config'));
     }
 
     public function test_update_storage_path_fail()
