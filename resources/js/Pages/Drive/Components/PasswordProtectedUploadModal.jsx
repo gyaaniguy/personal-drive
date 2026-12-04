@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { router } from "@inertiajs/react";
 import { BlobReader, BlobWriter, ZipWriter } from "@zip.js/zip.js";
 import { FileIcon, FolderIcon, XIcon } from "lucide-react";
 import Modal from "./Modal.jsx";
 import InputError from "@/Components/InputError.jsx";
+import useIsMounted from "@/Pages/Drive/Hooks/useIsMounted.jsx";
 
 const defaultZipName = () => {
     const d = new Date();
@@ -23,7 +23,7 @@ const relPathOf = (file) =>
 const PasswordProtectedUploadModal = ({
     isModalOpen,
     setIsModalOpen,
-    path,
+    onUpload,
     setStatusMessage,
 }) => {
     const [selectedFiles, setSelectedFiles] = useState([]);
@@ -32,6 +32,7 @@ const PasswordProtectedUploadModal = ({
     const [confirmPassword, setConfirmPassword] = useState("");
     const [errors, setErrors] = useState({});
     const [isUploading, setIsUploading] = useState(false);
+    const isMounted = useIsMounted();
 
     const addFiles = (incoming) => {
         if (!incoming.length) return;
@@ -127,25 +128,15 @@ const PasswordProtectedUploadModal = ({
             return;
         }
 
-        setStatusMessage("Uploading...");
-        const formData = new FormData();
-        formData.append("files[]", zipBlob, `${zipName.trim()}.zip`);
-        formData.append("path", path);
-        router.post("/upload", formData, {
-            only: ["files", "flash"],
-            onError: (error) => {
-                if (error.response?.status === 413) {
-                    setStatusMessage(
-                        "File too large for server to handle. Please upload a smaller file.",
-                    );
-                }
-            },
-            onFinish: () => {
-                setStatusMessage("");
-                setIsUploading(false);
-                handleClose(false);
-            },
-        });
+        // A page that is gone has no upload queue to take the zip.
+        if (!isMounted.current) return;
+
+        setStatusMessage("");
+        setIsUploading(false);
+        handleClose(false);
+        // The zip is uploaded like any other file, so an existing file of the
+        // same name raises the replace/abort question.
+        onUpload([new File([zipBlob], `${zipName.trim()}.zip`)]);
     };
 
     return (

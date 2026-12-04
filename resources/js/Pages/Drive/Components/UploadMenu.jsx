@@ -220,7 +220,7 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
             <PasswordProtectedUploadModal
                 isModalOpen={isPwUploadModalOpen}
                 setIsModalOpen={setIsPwUploadModalOpen}
-                path={path}
+                onUpload={handleDroppedFiles}
                 setStatusMessage={setStatusMessage}
             />
 
