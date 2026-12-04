@@ -99,12 +99,31 @@ class FileDeleteService
             && $this->isPathWithinStorage($privateFilePathName, $rootStoragePath)
         ) {
             if (File::deleteDirectory($privateFilePathName)) {
+                // deleteDirectory() reports success even when it could not remove everything.
+                if (is_dir($privateFilePathName)) {
+                    $this->removeDeletedDescendants($file);
+                    return false;
+                }
+
                 $this->removeDescendantThumbnails($file);
                 $file->deleteUsingPublicPath();
                 return true;
             }
         }
         return false;
+    }
+
+    protected function removeDeletedDescendants(LocalFile $file): void
+    {
+        $descendants = LocalFile::getByPublicPathLikeSearch($file->getPublicPathPlusName())->lazyById();
+
+        /** @var LocalFile $child */
+        foreach ($descendants as $child) {
+            if (!file_exists($child->getPrivatePathNameForFile())) {
+                $this->thumbnailService->deleteThumbnail($child);
+                $child->delete();
+            }
+        }
     }
 
     protected function removeDescendantThumbnails(LocalFile $file): void
