@@ -122,6 +122,13 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
         }
     }, [uploadedFiles]);
 
+    // The server replaces the files without building thumbnails; ask for
+    // those of the replaced files now.
+    function handleReplaceResolved(currentFiles) {
+        uploadQueue.finish();
+        useThumbnailGenerator(currentFiles, path);
+    }
+
     return (
         <>
             {!isPwUploadModalOpen && (
@@ -131,7 +138,7 @@ const UploadMenu = ({ path, setStatusMessage, files }) => {
                 <ReplaceAbortModal
                     isReplaceAbortModalOpen={isReplaceAbortModalOpen}
                     setIsReplaceAbortModalOpen={setIsReplaceAbortModalOpen}
-                    onResolved={uploadQueue.finish}
+                    onResolved={handleReplaceResolved}
                 />
             )}
             <UploadQueueDialog

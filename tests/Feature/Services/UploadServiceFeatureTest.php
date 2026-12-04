@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Services\UploadService;
 use App\Services\PathService;
 use App\Services\LocalFileStatsService;
-use App\Services\ThumbnailService;
 use Symfony\Component\Finder\SplFileInfo;
 
 class UploadServiceFeatureTest extends BaseFeatureTest
@@ -20,7 +19,6 @@ class UploadServiceFeatureTest extends BaseFeatureTest
     private $filesystem;
     private $pathService;
     private $statsService;
-    private $thumbService;
     private $tempRootDir;
     private $targetDir;
 
@@ -43,7 +41,6 @@ class UploadServiceFeatureTest extends BaseFeatureTest
             ]
         );
         $this->statsService->shouldReceive('updateFileStats')->andReturnNull();
-        $this->thumbService->shouldReceive('genThumbnailsForFileIds')->andReturn(1);
 
 
         $this->uploadService->syncTempToStorage();
@@ -66,7 +63,6 @@ class UploadServiceFeatureTest extends BaseFeatureTest
             'file_type' => 'text', 'is_dir' => '0', 'size' => '5', 'user_id' => 1,
             ]
         );
-        $this->thumbService->shouldReceive('genThumbnailsForFileIds')->andReturn(1);
 
         $file = new SplFileInfo($filePath, dirname($filePath), basename($filePath));
         $this->uploadService->syncFileToStorage($file, $this->tempRootDir, $this->targetDir, $this->pathService->getRootPathLen());
@@ -84,13 +80,11 @@ class UploadServiceFeatureTest extends BaseFeatureTest
         $this->pathService = app(PathService::class);
 
         $this->statsService = Mockery::mock(LocalFileStatsService::class);
-        $this->thumbService = Mockery::mock(ThumbnailService::class);
         $this->fileOperationsService = app(FileOperationsService::class);
         $this->uploadService = new UploadService(
             $this->pathService,
             $this->statsService,
             $this->fileOperationsService,
-            $this->thumbService,
             $this->filesystem
         );
         $targetDir = sys_get_temp_dir() . '/upload-storage';

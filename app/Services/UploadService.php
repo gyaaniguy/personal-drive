@@ -19,7 +19,6 @@ class UploadService
     protected LocalFileStatsService $localFileStatsService;
     private PathService $pathService;
     private FileOperationsService $fileOperationsService;
-    private ThumbnailService $thumbnailService;
     private Filesystem $filesystem;
 
     private string $tempUuid = 'temp_replace_dir_uuid';
@@ -29,13 +28,11 @@ class UploadService
         PathService $pathService,
         LocalFileStatsService $localFileStatsService,
         FileOperationsService $fileOperationsService,
-        ThumbnailService $thumbnailService,
         Filesystem $filesystem
     ) {
         $this->pathService = $pathService;
         $this->localFileStatsService = $localFileStatsService;
         $this->fileOperationsService = $fileOperationsService;
-        $this->thumbnailService = $thumbnailService;
         $this->filesystem = $filesystem;
     }
 
@@ -132,9 +129,13 @@ class UploadService
             $existingFile = LocalFile::updateOrCreate($itemDetails);
         } else {
             $this->localFileStatsService->updateFileStats($existingFile, $newFile);
+            // Building thumbnails here would run a large replace past PHP's time
+            // limit; clear the flag so the client regenerates them in batches.
+            if ($existingFile->has_thumbnail) {
+                $existingFile->has_thumbnail = false;
+                $existingFile->save();
+            }
         }
-
-        $this->thumbnailService->genThumbnailsForFileIds([$existingFile->id]);
 
         return true;
     }

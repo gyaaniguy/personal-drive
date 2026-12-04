@@ -26,9 +26,9 @@ const ReplaceAbort = ({
             preserveState: true,
             preserveScroll: true,
             only: ["files", "flash", "errors"],
-            onSuccess: () => {
+            onSuccess: (page) => {
                 handleCloseModal(false);
-                onResolved();
+                onResolved(page.props.files);
                 setTimeout(forceReloadImages, 500);
             },
         });
