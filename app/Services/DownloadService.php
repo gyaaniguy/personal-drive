@@ -108,6 +108,10 @@ class DownloadService
      */
     private function writeZip(array $entries): void
     {
+        // Compressing a large selection takes longer than max_execution_time;
+        // a timeout here would cut the zip off after "200 OK" was already sent.
+        set_time_limit(0);
+
         $zip = new ZipStream(sendHttpHeaders: false);
         foreach ($entries as $entryName => $filePath) {
             $zip->addFileFromPath((string) $entryName, $filePath);
