@@ -101,10 +101,7 @@ class InertiaDriveTest extends BaseFeatureTest
     public function test_search_page_renders_drive_home_with_search_flag(): void
     {
         $this->uploadMultipleFiles('');
-        $response = $this->post(route('drive.search'), [
-            '_token' => csrf_token(),
-            'query' => 'ace',
-        ]);
+        $response = $this->get(route('drive.search', ['query' => 'ace']));
         $response->assertOk();
         $response->assertInertia(
             fn(Assert $page) => $page
@@ -119,10 +116,7 @@ class InertiaDriveTest extends BaseFeatureTest
         $file = UploadedFile::fake()->create('test.txt', 100);
         $this->postUpload([$file], '');
 
-        $response = $this->post(route('drive.search'), [
-            '_token' => csrf_token(),
-            'query' => 'test',
-        ]);
+        $response = $this->get(route('drive.search', ['query' => 'test']));
         $response->assertOk();
         $response->assertInertia(
             fn(Assert $page) => $page

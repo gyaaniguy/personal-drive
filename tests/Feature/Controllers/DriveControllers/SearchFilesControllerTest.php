@@ -11,12 +11,7 @@ class SearchFilesControllerTest extends BaseFeatureTest
 {
     public function test_search_results_single_success()
     {
-        $response = $this->post(
-            route('drive.search'), [
-            '_token' => csrf_token(),
-            'query' => 'foo',
-            ]
-        );
+        $response = $this->get(route('drive.search', ['query' => 'foo']));
 
         $response->assertOk();
         $response->assertInertia(
@@ -31,12 +26,7 @@ class SearchFilesControllerTest extends BaseFeatureTest
 
     public function test_search_results_multiple_success()
     {
-        $response = $this->post(
-            route('drive.search'), [
-            '_token' => csrf_token(),
-            'query' => 'bar',
-            ]
-        );
+        $response = $this->get(route('drive.search', ['query' => 'bar']));
 
 
         $response->assertOk();
@@ -51,12 +41,7 @@ class SearchFilesControllerTest extends BaseFeatureTest
 
     public function test_search_partial_success()
     {
-        $response = $this->post(
-            route('drive.search'), [
-            '_token' => csrf_token(),
-            'query' => 'ace.txt',
-            ]
-        );
+        $response = $this->get(route('drive.search', ['query' => 'ace.txt']));
 
 
         $response->assertOk();
@@ -71,12 +56,7 @@ class SearchFilesControllerTest extends BaseFeatureTest
 
     public function test_search_noresults()
     {
-        $response = $this->post(
-            route('drive.search'), [
-            '_token' => csrf_token(),
-            'query' => 'nothere',
-            ]
-        );
+        $response = $this->get(route('drive.search', ['query' => 'nothere']));
 
 
         $response->assertOk();

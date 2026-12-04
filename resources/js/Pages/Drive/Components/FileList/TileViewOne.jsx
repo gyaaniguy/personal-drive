@@ -30,7 +30,9 @@ const TileViewOne = ({
 }) => {
     useEffect(() => {
         // /gen-thumbs is an admin route: a share guest would be sent to /login.
-if (isAdmin) {
+        // It answers with the folder at "path". Search results have none: the
+        // answer would be the root folder, shown in place of the results.
+        if (isAdmin && path) {
             useThumbnailGenerator(filesCopy, path);
         }
     }, []);
