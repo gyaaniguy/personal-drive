@@ -87,7 +87,6 @@ class FileController extends Controller
             $files,
             $request->validated('path') ?? '',
             useTempForConflicts: false,
-            swallowErrors: true,
             overwrite: $request->boolean('overwrite'),
         );
 

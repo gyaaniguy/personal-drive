@@ -32,6 +32,12 @@ class UploadController extends Controller
         $conflictsMessage = $this->uploadService->conflictsMessage($result['conflicts'])
             . $this->uploadService->unsupportedNamesMessage($result['unsupported']);
 
+        // Nothing was saved: the reason the first file failed is the whole story.
+        if ($result['failed'] && $result['successful'] === 0 && $result['duplicates'] === 0) {
+            return $this->error(reset($result['failed']) . $conflictsMessage);
+        }
+        $conflictsMessage .= $this->uploadService->failedFilesMessage($result['failed']);
+
         if ($result['duplicates'] > 0) {
             session([
                 'new_file_copied_num' => $result['successful'],

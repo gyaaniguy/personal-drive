@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\PersonalDriveExceptions\PersonalDriveException;
 use App\Exceptions\PersonalDriveExceptions\UploadFileException;
 use App\Models\LocalFile;
 use App\Models\Setting;
@@ -175,7 +176,7 @@ class UploadService
      *
      * @return array{successful: int, duplicates: int, conflicts: array<string>, unsupported: array<string>, failed: array<string, string>, publicPath: string}
      */
-    public function upload(array $files, string $publicPath, bool $useTempForConflicts, bool $swallowErrors, bool $overwrite): array
+    public function upload(array $files, string $publicPath, bool $useTempForConflicts, bool $overwrite): array
     {
         $publicPath = $this->pathService->cleanDrivePublicPath($publicPath);
         $privatePath = $this->pathService->genPrivatePathFromPublic($publicPath);
@@ -188,7 +189,6 @@ class UploadService
             $privatePath,
             $publicPath,
             useTempForConflicts: $useTempForConflicts,
-            swallowErrors: $swallowErrors,
             overwrite: $overwrite,
         );
         $this->localFileStatsService->generateStats($publicPath, $files);
@@ -278,7 +278,14 @@ class UploadService
         $tempReady = $useTempForConflicts ? $this->setTempStorageDirAbs() : '';
 
         foreach ($files as $file) {
-            $result = $this->processSingleFile($file, $privatePath, $publicPath, $tempReady, $swallowErrors, $overwrite);
+            try {
+                $result = $this->processSingleFile($file, $privatePath, $publicPath, $tempReady, $overwrite);
+            } catch (Exception $e) {
+                $failed[$file->getClientOriginalName()] = $e instanceof PersonalDriveException
+                    ? $e->getMessage()
+                    : 'The file could not be saved.';
+                continue;
+            }
 
             if ($result === 'unsupported') {
                 $unsupported[] = $file->getClientOriginalName();
@@ -307,7 +314,7 @@ class UploadService
     /**
      * @return string 'ok'|'unsupported'|'conflict'|'duplicate'
      */
-    private function processSingleFile(mixed $file, string $privatePath, string $publicPath, string $tempReady, bool $swallowErrors, bool $overwrite = true): string
+    private function processSingleFile(mixed $file, string $privatePath, string $publicPath, string $tempReady, bool $overwrite = true): string
     {
         $sanitizedPath = $this->pathService->sanitizeUploadPath($file->getClientOriginalPath());
         $sanitizedName = $this->pathService->sanitizeFileName($file->getClientOriginalName());
@@ -337,15 +344,7 @@ class UploadService
             return 'duplicate';
         }
 
-        if ($swallowErrors) {
-            try {
-                $this->uploadToDir(dirname($destinationFullPath), $file, dirname($relativeDestinationPath));
-            } catch (Exception) {
-                return 'skip';
-            }
-        } else {
-            $this->uploadToDir(dirname($destinationFullPath), $file, dirname($relativeDestinationPath));
-        }
+        $this->uploadToDir(dirname($destinationFullPath), $file, dirname($relativeDestinationPath));
 
         // Replacing the file in place leaves a thumbnail keyed to the same id but
         // showing the old content; clear the flag so the client regenerates it.

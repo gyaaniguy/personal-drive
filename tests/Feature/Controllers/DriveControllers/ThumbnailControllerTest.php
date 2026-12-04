@@ -190,7 +190,6 @@ class ThumbnailControllerTest extends BaseFeatureTest
             [UploadedFile::fake()->image($this->fileName)],
             '',
             useTempForConflicts: false,
-            swallowErrors: true,
             overwrite: true,
         );
 
