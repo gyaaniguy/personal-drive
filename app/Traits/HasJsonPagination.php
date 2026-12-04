@@ -9,6 +9,9 @@ trait HasJsonPagination
 {
     protected function paginateJson(LengthAwarePaginator $paginator, string $key = 'data', array $extra = []): JsonResponse
     {
+        // Page links must repeat the request (path, q, per_page, ...) and change only the page.
+        $paginator->withQueryString();
+
         return response()->json(
             array_merge(
                 [

@@ -60,7 +60,8 @@ class FileController extends Controller
             $files->forPage($currentPage, $perPage)->values(),
             $files->count(),
             $perPage,
-            $currentPage
+            $currentPage,
+            ['path' => LengthAwarePaginator::resolveCurrentPath()]
         );
 
         return $this->paginateJson($paginator, 'files', ['path' => $pathEcho]);
