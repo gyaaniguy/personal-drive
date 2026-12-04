@@ -29,7 +29,10 @@ const TileViewOne = ({
     onAddFavorite,
 }) => {
     useEffect(() => {
-        useThumbnailGenerator(filesCopy, path);
+        // /gen-thumbs is an admin route: a share guest would be sent to /login.
+if (isAdmin) {
+            useThumbnailGenerator(filesCopy, path);
+        }
     }, []);
 
     function handleSortClick(e, key) {
