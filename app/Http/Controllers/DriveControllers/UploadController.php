@@ -28,26 +28,33 @@ class UploadController extends Controller
     {
         $files = $request->validated('files');
         $expectedCount = max((int) $request->validated('fileCount'), count($files));
+        // PHP drops the files past max_file_uploads without an error.
+        $droppedMessage = $this->droppedFilesMessage($expectedCount - count($files), $expectedCount);
         $result = $this->uploadService->upload($files, $request->validated('path') ?? '', useTempForConflicts: true, overwrite: true);
         $conflictsMessage = $this->uploadService->conflictsMessage($result['conflicts'])
             . $this->uploadService->unsupportedNamesMessage($result['unsupported']);
 
         // Nothing was saved: the reason the first file failed is the whole story.
         if ($result['failed'] && $result['successful'] === 0 && $result['duplicates'] === 0) {
-            return $this->error(reset($result['failed']) . $conflictsMessage);
+            return $this->error(reset($result['failed']) . $conflictsMessage . $droppedMessage);
         }
-        $conflictsMessage .= $this->uploadService->failedFilesMessage($result['failed']);
+        $conflictsMessage .= $this->uploadService->failedFilesMessage($result['failed']) . $droppedMessage;
 
         if ($result['duplicates'] > 0) {
             session([
                 'new_file_copied_num' => $result['successful'],
                 'duplicate_files_num' => $result['duplicates'],
+                'dropped_files_message' => $droppedMessage,
             ]);
-            return $this->success('Duplicates Detected' . $conflictsMessage, ['replaceAbort' => true]);
+            return $droppedMessage
+                ? $this->error('Duplicates Detected' . $conflictsMessage, ['replaceAbort' => true])
+                : $this->success('Duplicates Detected' . $conflictsMessage, ['replaceAbort' => true]);
         }
 
         if ($result['successful'] > 0) {
-            return $this->success('Files uploaded: ' . $result['successful'] . ' out of ' . $expectedCount . $conflictsMessage);
+            $message = 'Files uploaded: ' . $result['successful'] . ' out of ' . $expectedCount . $conflictsMessage;
+
+            return $droppedMessage ? $this->error($message) : $this->success($message);
         }
 
         return $this->error('Some/All Files upload failed' . $conflictsMessage);
@@ -75,7 +82,7 @@ class UploadController extends Controller
             $new_file_copied_num = session()->pull('new_file_copied_num') ?? 0;
             $duplicate_files_num = session()->pull('duplicate_files_num') ?? 0;
 
-            return $this->success(
+            return $this->replaceAbortResult(
                 'New files copied: ' . $new_file_copied_num . '. Files skipped: ' . $duplicate_files_num
             );
         }
@@ -88,10 +95,29 @@ class UploadController extends Controller
             $new_file_copied_num = session()->pull('new_file_copied_num') ?? 0;
             $duplicate_files_num = session()->pull('duplicate_files_num') ?? 0;
 
-            return $this->success(
+            return $this->replaceAbortResult(
                 'New files copied: ' . $new_file_copied_num . '. Files overwritten: ' . $duplicate_files_num
             );
         }
         return Redirect::back();
+    }
+
+    // The files the server never received stay missing whichever way the
+    // duplicates are resolved.
+    private function replaceAbortResult(string $message): RedirectResponse
+    {
+        $droppedMessage = (string) session()->pull('dropped_files_message', '');
+
+        return $droppedMessage ? $this->error($message . $droppedMessage) : $this->success($message);
+    }
+
+    private function droppedFilesMessage(int $dropped, int $expectedCount): string
+    {
+        if ($dropped <= 0) {
+            return '';
+        }
+
+        return ' (Not received: ' . $dropped . ' of ' . $expectedCount . ' files.'
+            . ' The server upload limit dropped them; upload them again.)';
     }
 }

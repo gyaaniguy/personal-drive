@@ -25,10 +25,13 @@ trait FlashMessages
         return redirect()->route($route, $params);
     }
 
-    public function error(string $message): RedirectResponse
+    public function error(string $message, array $moreInfo = []): RedirectResponse
     {
         session()->flash('message', $message);
         session()->flash('status', false);
+        if ($moreInfo) {
+            session()->flash('more_info', $moreInfo);
+        }
 
         return redirect()->back();
     }

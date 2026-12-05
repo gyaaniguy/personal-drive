@@ -78,8 +78,9 @@ class UploadControllerTest extends BaseFeatureTest
             'fileCount' => 5,
             ]
         );
-        $response->assertSessionHas('status', true);
-        $response->assertSessionHas('message', 'Files uploaded: 3 out of 5');
+        $response->assertSessionHas('status', false);
+        $response->assertSessionHas('message', fn (string $message) => str_starts_with($message, 'Files uploaded: 3 out of 5')
+            && str_contains($message, 'Not received: 2 of 5 files'));
     }
 
     public function createItem(string $fileName, string $testPath = '', bool $isFile = true): TestResponse

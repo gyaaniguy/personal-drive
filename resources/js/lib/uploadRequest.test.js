@@ -187,3 +187,20 @@ test("progress is reported as a whole percentage", async () => {
     );
     assert.deepEqual(seen, [43, 0]);
 });
+
+test("a duplicate prompt reported as an error still asks to replace", async () => {
+    // Files dropped by the server's upload limit turn the answer into an error,
+    // but the kept duplicates still wait for replace or keep.
+    const result = await upload(
+        pageAnswer({
+            flash: {
+                message: "Duplicates Detected (Not received: 2 of 3 files)",
+                status: false,
+                more_info: { replaceAbort: true },
+            },
+        }),
+    );
+
+    assert.equal(result.status, false);
+    assert.equal(result.replaceAbort, true);
+});

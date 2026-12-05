@@ -50,6 +50,17 @@ class UploadResultPageObjectTest extends BaseFeatureTest
         $response->assertJsonPath('props.flash.more_info.replaceAbort', true);
     }
 
+    public function test_a_duplicate_upload_with_dropped_files_keeps_the_replace_prompt_flag(): void
+    {
+        $this->uploadFromFolderPage([UploadedFile::fake()->create('report.pdf', 10)]);
+
+        $response = $this->uploadFromFolderPage([UploadedFile::fake()->create('report.pdf', 20)], fileCount: 3);
+
+        $response->assertOk()->assertHeader('X-Inertia', 'true');
+        $response->assertJsonPath('props.flash.status', false);
+        $response->assertJsonPath('props.flash.more_info.replaceAbort', true);
+    }
+
     public function test_a_rejected_upload_answers_with_its_validation_errors(): void
     {
         $response = $this->uploadFromFolderPage([]);
@@ -59,7 +70,7 @@ class UploadResultPageObjectTest extends BaseFeatureTest
         $response->assertJsonPath('props.flash.status', false);
     }
 
-    private function uploadFromFolderPage(array $files): TestResponse
+    private function uploadFromFolderPage(array $files, ?int $fileCount = null): TestResponse
     {
         return $this->followingRedirects()
             ->from(route('drive'))
@@ -75,7 +86,7 @@ class UploadResultPageObjectTest extends BaseFeatureTest
                 '_token' => csrf_token(),
                 'files' => $files,
                 'path' => '',
-                'fileCount' => count($files),
+                'fileCount' => $fileCount ?? count($files),
             ]);
     }
 }
