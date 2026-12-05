@@ -64,6 +64,7 @@ class SearchFilesControllerTest extends BaseFeatureTest
             fn($page) => $page
                 ->component('Drive/DriveHome')
                 ->where('searchResults', true)
+                ->where('folderExists', true)
                 ->has('files')
                 ->count('files', 0)
         );

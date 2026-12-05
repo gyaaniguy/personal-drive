@@ -26,12 +26,19 @@ class ShareFilesGuestController extends Controller
             throw ShareFileException::shareWrongPassword();
         }
 
+        $folderExists = true;
         if ($path) {
-            $files = $share->sharedFoldersNamed(explode('/', $path)[0])->flatMap(
+            $folders = $share->sharedFoldersNamed(explode('/', $path)[0]);
+            $files = $folders->flatMap(
                 fn (LocalFile $folder) => LocalFile::modifyFileCollectionForGuest(
                     Share::getFilenamesByPath($share->id, $folder->getPublicPath() . $path),
                     $folder->public_path
                 )
+            );
+            // The path starts with the shared folder's name, so it continues
+            // below that folder's parent on disk.
+            $folderExists = $folders->contains(
+                fn (LocalFile $folder) => is_dir($folder->private_path . DIRECTORY_SEPARATOR . $path)
             );
         } else {
             $files = LocalFile::modifyFileCollectionForGuest(Share::getFilenamesBySlug($slug), null);
@@ -45,6 +52,7 @@ class ShareFilesGuestController extends Controller
             'token' => csrf_token(),
             'guest' => 'on',
             'slug' => $slug,
+            'folderExists' => $folderExists,
             ]
         );
     }

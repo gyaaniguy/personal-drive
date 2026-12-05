@@ -26,6 +26,7 @@ class SearchFilesController extends Controller
             'files' => LocalFile::modifyFileCollectionForDrive($matches->take(self::MAX_RESULTS)),
             'favorites' => $favoriteService->list(),
             'searchResults' => true,
+            'folderExists' => true,
         ];
         if ($matches->count() > self::MAX_RESULTS) {
             $props['flash'] = [

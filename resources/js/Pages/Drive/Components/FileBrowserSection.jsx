@@ -30,7 +30,16 @@ import GoToFolder from "@/Pages/Drive/Components/GoToFolder.jsx";
 import { encodePath } from "@/lib/encodePath.js";
 
 const FileBrowserSection = memo(
-    ({ files, path, token, isAdmin, slug, folderExists, favorites = [] }) => {
+    ({
+        files,
+        path,
+        token,
+        isAdmin,
+        slug,
+        folderExists,
+        searchResults = false,
+        favorites = [],
+    }) => {
         const {
             selectAllToggle,
             handleSelectAllToggle,
@@ -550,9 +559,11 @@ const FileBrowserSection = memo(
                         <div className="py-20 w-full">
                             <div className="flex items-center justify-center gap-x-4 ">
                                 <span className="text-xl">
-                                    {folderExists
-                                        ? "Empty Results"
-                                        : "This folder does not exist"}
+                                    {searchResults
+                                        ? "No results"
+                                        : folderExists
+                                          ? "Empty Results"
+                                          : "This folder does not exist"}
                                 </span>
                                 <button
                                     className="p-2 rounded-md bg-gray-700 hover:bg-gray-600"

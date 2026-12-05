@@ -1,7 +1,13 @@
 import useSelectionUtil from "@/Pages/Drive/Hooks/useSelectionutil.jsx";
 import FileBrowserSection from "@/Pages/Drive/Components/FileBrowserSection.jsx";
 
-export default function ShareFilesGuestHome({ files, path, token, slug }) {
+export default function ShareFilesGuestHome({
+    files,
+    path,
+    token,
+    slug,
+    folderExists,
+}) {
     const {
         selectAllToggle,
         handleSelectAllToggle,
@@ -22,6 +28,7 @@ export default function ShareFilesGuestHome({ files, path, token, slug }) {
                 handlerSelectFile={handlerSelectFileMemo}
                 isAdmin={false}
                 slug={slug}
+                folderExists={folderExists}
             />
         </div>
     );

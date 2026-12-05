@@ -6,6 +6,7 @@ export default function DriveHome({
     path,
     token,
     folderExists,
+    searchResults = false,
     favorites = [],
 }) {
     return (
@@ -20,6 +21,7 @@ export default function DriveHome({
                         isAdmin={true}
                         favorites={favorites}
                         folderExists={folderExists}
+                        searchResults={searchResults}
                     />
                 </div>
             </div>
