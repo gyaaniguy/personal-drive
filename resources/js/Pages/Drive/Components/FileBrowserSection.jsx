@@ -29,6 +29,10 @@ import { CutFilesContext } from "../../../Contexts/CutFilesContext.jsx";
 import GoToFolder from "@/Pages/Drive/Components/GoToFolder.jsx";
 import { encodePath } from "@/lib/encodePath.js";
 
+// One shared array: a default built on every render would restart the
+// favorites effect forever on pages that pass none (the guest share page).
+const NO_FAVORITES = [];
+
 const FileBrowserSection = memo(
     ({
         files,
@@ -38,7 +42,7 @@ const FileBrowserSection = memo(
         slug,
         folderExists,
         searchResults = false,
-        favorites = [],
+        favorites = NO_FAVORITES,
     }) => {
         const {
             selectAllToggle,

@@ -189,3 +189,19 @@ test("guest: an empty shared folder says 'Empty Results'", async () => {
     assert.ok(text.includes("Empty Results"), text);
     assert.ok(!text.includes("This folder does not exist"));
 });
+
+// A default "favorites" built on every render restarts the favorites effect
+// forever; the render then never settles and this test times out.
+test(
+    "guest: the file browser settles when no favorites are passed",
+    { timeout: 10000 },
+    async () => {
+        const text = await renderedText(FileBrowserSection, "/shared/s/foo", {
+            path: "/shared/s/foo",
+            slug: "s",
+            isAdmin: false,
+            folderExists: true,
+        });
+        assert.ok(text.includes("Empty Results"), text);
+    },
+);
