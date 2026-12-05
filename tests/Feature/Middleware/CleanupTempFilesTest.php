@@ -5,6 +5,7 @@ namespace Tests\Feature\Middleware;
 use App\Http\Middleware\CleanupTempFiles;
 use App\Services\FileOperationsService;
 use App\Services\UploadService;
+use App\Services\UploadTallyService;
 use Closure;
 use Illuminate\Http\Request;
 use Mockery;
@@ -19,7 +20,7 @@ class CleanupTempFilesTest extends BaseFeatureTest
         $uploadService->shouldReceive('cleanOldTempFiles')
             ->once();
 
-        $middleware = new CleanupTempFiles($uploadService);
+        $middleware = new CleanupTempFiles($uploadService, new UploadTallyService());
 
         $request = Request::create('/', 'GET');
         $next = function ($request) {

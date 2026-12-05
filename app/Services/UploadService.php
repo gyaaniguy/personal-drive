@@ -176,8 +176,13 @@ class UploadService
      *
      * @return array{successful: int, duplicates: int, conflicts: array<string>, unsupported: array<string>, failed: array<string, string>, publicPath: string}
      */
-    public function upload(array $files, string $publicPath, bool $useTempForConflicts, bool $overwrite): array
-    {
+    public function upload(
+        array $files,
+        string $publicPath,
+        bool $useTempForConflicts,
+        bool $overwrite,
+        bool $keepStagedFiles = false
+    ): array {
         $publicPath = $this->pathService->cleanDrivePublicPath($publicPath);
         $privatePath = $this->pathService->genPrivatePathFromPublic($publicPath);
         if (!$privatePath) {
@@ -190,6 +195,7 @@ class UploadService
             $publicPath,
             useTempForConflicts: $useTempForConflicts,
             overwrite: $overwrite,
+            keepStagedFiles: $keepStagedFiles,
         );
         $this->localFileStatsService->generateStats($publicPath, $files);
         $this->indexMissingFolders($publicPath);
@@ -271,11 +277,17 @@ class UploadService
      *
      * @return array{successful: int, duplicates: int, conflicts: array<string>, unsupported: array<string>, failed: array<string, string>}
      */
-    public function processFileUpload(array $files, string $privatePath, string $publicPath, bool $useTempForConflicts = false, bool $overwrite = true): array
-    {
+    public function processFileUpload(
+        array $files,
+        string $privatePath,
+        string $publicPath,
+        bool $useTempForConflicts = false,
+        bool $overwrite = true,
+        bool $keepStagedFiles = false
+    ): array {
         $conflicts = $unsupported = $failed = [];
         $successful = $duplicates = 0;
-        $tempReady = $useTempForConflicts ? $this->setTempStorageDirAbs() : '';
+        $tempReady = $useTempForConflicts ? $this->stagingDir($keepStagedFiles) : '';
 
         foreach ($files as $file) {
             try {
@@ -309,6 +321,14 @@ class UploadService
             'unsupported' => $unsupported,
             'failed' => $failed,
         ];
+    }
+
+    // A later request of the same upload adds to the files already staged.
+    private function stagingDir(bool $keepStagedFiles): string
+    {
+        return $keepStagedFiles && $this->getTempStorageDir()
+            ? $this->getTempStorageDirAbs()
+            : $this->setTempStorageDirAbs();
     }
 
     /**

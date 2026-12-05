@@ -164,4 +164,19 @@ class AdminConfigService
     {
         return (string) ini_get('max_file_uploads');
     }
+
+    /**
+     * What one upload request may hold. The browser splits a larger selection
+     * into several requests. 0 means no limit.
+     *
+     * @return array{maxFiles: int, maxRequestBytes: int, maxFileBytes: int}
+     */
+    public function getUploadLimits(): array
+    {
+        return [
+            'maxFiles' => max(0, (int) $this->getPhpMaxFileUploads()),
+            'maxRequestBytes' => max(0, ini_parse_quantity($this->getPhpPostMaxSize())),
+            'maxFileBytes' => max(0, ini_parse_quantity($this->getPhpUploadMaxFilesize())),
+        ];
+    }
 }

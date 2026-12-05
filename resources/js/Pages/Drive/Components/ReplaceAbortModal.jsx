@@ -5,8 +5,11 @@ const ReplaceAbort = ({
     isReplaceAbortModalOpen,
     setIsReplaceAbortModalOpen,
     onResolved,
+    notSentCount = 0,
 }) => {
-    const { setData, post } = useForm({ action: "" });
+    // The server's answer replaces the upload's message; with this count it
+    // still says that files of the upload were not sent.
+    const { setData, post } = useForm({ action: "", notSentCount });
 
     const forceReloadImages = () => {
         document.querySelectorAll("img").forEach((img) => {

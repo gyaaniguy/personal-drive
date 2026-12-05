@@ -15,6 +15,7 @@ class UploadRequest extends FormRequest
             'path' => CommonRequest::pathRules(),
             'overwrite' => 'nullable|boolean',
             'fileCount' => 'nullable|integer|min:0',
+            'uploadId' => 'nullable|string|max:64|alpha_dash',
         ];
     }
 

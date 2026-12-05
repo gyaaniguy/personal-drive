@@ -2,11 +2,16 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AdminConfigService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaMiddleware extends Middleware
 {
+    public function __construct(private AdminConfigService $adminConfigService)
+    {
+    }
+
     /**
      * The root template that is loaded on the first page visit.
      *
@@ -37,6 +42,8 @@ class HandleInertiaMiddleware extends Middleware
         return [
             ...parent::share($request),
             'flash' => $flashA,
+            // Only the signed-in user uploads; guests of a share do not need the server's limits.
+            'uploadLimits' => fn () => $request->user() ? $this->adminConfigService->getUploadLimits() : null,
         ];
     }
 }

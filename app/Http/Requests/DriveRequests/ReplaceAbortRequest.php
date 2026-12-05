@@ -10,6 +10,7 @@ class ReplaceAbortRequest extends FormRequest
     {
         return [
             'action' => 'required|string',
+            'notSentCount' => 'nullable|integer|min:0',
         ];
     }
 }
