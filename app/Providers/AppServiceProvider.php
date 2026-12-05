@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
 use PDOException;
 use PragmaRX\Google2FAQRCode\Google2FA;
 
@@ -57,8 +58,15 @@ class AppServiceProvider extends ServiceProvider
                 return Limit::perMinute(7)
                     ->by($request->ip())
                     ->response(
-                        function () {
-                            throw ThrottleException::tooMany();
+                        function (Request $request, array $headers) {
+                            $seconds = (int) ($headers['Retry-After'] ?? 60);
+
+                            throw ValidationException::withMessages([
+                                'username' => trans('auth.throttle', [
+                                    'seconds' => $seconds,
+                                    'minutes' => ceil($seconds / 60),
+                                ]),
+                            ]);
                         }
                     );
             }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Providers;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Feature\BaseFeatureTest;
 
@@ -12,13 +13,15 @@ class AppServiceProviderFeatureTest extends BaseFeatureTest
 
     public function test_shared_throttle_limit_enforced_via_route_post()
     {
-        // Send 20 allowed POST requests
+        Auth::logout();
+        // Send 7 allowed login POSTs; the 8th goes back to the login form with an error
         for ($i = 0; $i < 7; $i++) {
-            $this->get(route('login'));
+            $this->from(route('login'))->post(route('login'), ['username' => 'nouser' . $i, 'password' => 'wrong']);
         }
-        $response = $this->get(route('login'));
+        $response = $this->from(route('login'))->post(route('login'), ['username' => 'nouser', 'password' => 'wrong']);
         $response->assertSessionHas('status', false);
-        $response->assertRedirect(route('rejected', ['message' => 'Too Many requests. Please try again later']));
+        $response->assertSessionHasErrors('username');
+        $response->assertRedirect(route('login'));
 
         RateLimiter::clear('login|' . '127.0.0.1');
         // Send 10 allowed requests, then confirm the per-minute cap trips

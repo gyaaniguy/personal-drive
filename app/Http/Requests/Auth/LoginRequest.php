@@ -59,7 +59,7 @@ class LoginRequest extends FormRequest
 
         throw ValidationException::withMessages(
             [
-            'email' => trans(
+            'username' => trans(
                 'auth.throttle',
                 [
                 'seconds' => $seconds,

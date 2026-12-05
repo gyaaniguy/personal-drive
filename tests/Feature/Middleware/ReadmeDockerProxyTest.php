@@ -40,8 +40,10 @@ class ReadmeDockerProxyTest extends TestCase
 
         for ($i = 1; $i <= 9; $i++) {
             $this->withHeader('X-Forwarded-For', '203.0.113.' . $i)
-                ->get('/login')
-                ->assertOk();
+                ->from('/login')
+                ->post('/login', ['username' => 'nouser' . $i, 'password' => 'wrongpassword'])
+                ->assertRedirect('/login')
+                ->assertSessionHasErrors(['username' => trans('auth.failed')]);
         }
     }
 
@@ -52,11 +54,17 @@ class ReadmeDockerProxyTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7']);
 
         for ($i = 1; $i <= 7; $i++) {
-            $this->withHeader('X-Forwarded-For', '203.0.113.' . $i)->get('/login')->assertOk();
+            $this->withHeader('X-Forwarded-For', '203.0.113.' . $i)
+                ->from('/login')
+                ->post('/login', ['username' => 'nouser' . $i, 'password' => 'wrongpassword'])
+                ->assertSessionHasErrors(['username' => trans('auth.failed')]);
         }
         $this->withHeader('X-Forwarded-For', '203.0.113.8')
-            ->get('/login')
-            ->assertRedirect(route('rejected', ['message' => 'Too Many requests. Please try again later']));
+            ->from('/login')
+            ->post('/login', ['username' => 'nouser8', 'password' => 'wrongpassword'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('username');
+        $this->assertStringContainsString('seconds', session('errors')->first('username'));
     }
 
     private function serverCompose(): array
