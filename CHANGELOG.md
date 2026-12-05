@@ -1,10 +1,30 @@
 # Changelog
 
-## [Unreleased]
+## [v2.1.0] - 2026-12-05
+
+Large bug-fix release.
 
 ### Added
 - Cancel queued or in-progress uploads from the upload queue (only from the tab that started them)
 - Direct download links for single-file shares (optional password via HTTP Basic auth)
+
+### Fixed
+- Uploads: large selections are split into several requests so the server drops no file; files over the server limit show as errors; one failing file no longer hides or drops the rest; uploads survive page navigation and other actions; encrypted uploads go through the queue and ask before replacing duplicates
+- Downloads: folder zips stream directly instead of being built in /tmp, with no time limit; unreadable entries are skipped; non-ASCII file names are kept
+- Thumbnails: kept by file id so they survive rename and move; a failing or too-large photo no longer stops the batch; folders with spaces or non-ASCII names work; no more endless page reload in tile view
+- Search: works within memory on large drives; results stay after an action; the query stays in the search box; empty results are no longer shown as missing
+- ReSync: skips unreadable entries instead of failing; works within memory on large drives
+- Move and delete: large folders move in chunks inside one transaction; a partly deleted folder keeps its index, shares and favorites
+- File names: names with special characters, invisible Unicode characters, or `#` work in move, rename and folder links
+- Editor and preview: asks before discarding unsaved changes; refuses to save over non-UTF-8 files and keeps the BOM; overwritten files refresh; text files display correctly
+- Shares: guest share page no longer re-renders without end; guest tile view no longer calls the admin thumbnail route; guest thumbnails have their own rate limit
+- Setup and Docker: pending migrations run on container start and in setup.sh; a failing chown on the data folder no longer stops the container; API tokens work under Docker; the Caddy proxy is trusted so rate limits work
+- Login and settings: only login attempts are throttled; no-auth sessions end once login is enabled; settings stay open after saving the storage path; a notice replaces the blank page on an address that is not secure
+- API: pagination links keep the path and query
+
+### Security
+- Private files and thumbnails are served as private, no-cache
+- Guest share unlock is bound to the share and its password
 
 ## [v2.0.0] - 2025-09-13
 
