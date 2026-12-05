@@ -136,6 +136,8 @@ volumes:
 Run `docker compose up` 
 Open http://localhost:8080
 
+Plain HTTP works on `localhost` only. From any other address (another device, a LAN IP) the app needs HTTPS, see Server Instructions below.
+
 #### Server Instructions
 - https://sub.yoursite.com - set your real site.
 ```
